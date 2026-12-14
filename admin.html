@@ -34,7 +34,9 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 #form .foot button{min-width:84px;padding:10px 16px}
 #form .foot{background:#fff}
 @media(prefers-color-scheme:dark){#form .foot{background:#1c1c1e}}
-.codebar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:9px 12px;border:1px dashed rgba(128,128,128,.6);border-radius:10px}
+.botrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px}
+.botrow .chip{margin:0}
+.codebar{display:flex;align-items:center;gap:6px;margin-left:auto;padding:5px 10px;border:1px dashed rgba(128,128,128,.6);border-radius:9px;white-space:nowrap}
 .codebar b{font-family:ui-monospace,Menlo,monospace;letter-spacing:.5px}
 .codebar span{font-size:12px;color:#888;white-space:nowrap}
 .divider{height:1px;background:rgba(128,128,128,.25);margin:12px 0 0}
@@ -321,11 +323,16 @@ function openForm(kind, index) {
       const names = el("div", {className: "names"}, [title]);
       if (n.category) names.append(el("div", {className: "cat", textContent: ko(n.category)}));
       if (n.tagline) names.append(el("div", {className: "tag", textContent: ko(n.tagline)}));
-      if (n.benefit) names.append(el("div", {className: "chip", textContent: "🎁 " + ko(n.benefit)}));
       const head = el("div", {className: "head"}, [names]);
       if (n.image) head.prepend(el("img", {className: "logo", src: imageSrc(n.image), alt: ""}));
       box.append(head);
-      if (n.code) box.append(el("div", {className: "divider"}), el("div", {className: "codebar"}, [el("b", {textContent: n.code}), el("span", {textContent: "⧉ 코드 복사"})]));
+      // 아래 줄: 왼쪽 혜택 뱃지, 오른쪽 끝 할인 코드
+      if (n.benefit || n.code) {
+        const row = el("div", {className: "botrow"});
+        if (n.benefit) row.append(el("div", {className: "chip", textContent: "🎁 " + ko(n.benefit)}));
+        if (n.code) row.append(el("div", {className: "codebar"}, [el("b", {textContent: n.code}), el("span", {textContent: "⧉"})]));
+        box.append(el("div", {className: "divider"}), row);
+      }
     } else {
       box.append(title);
       box.append(el("div", {className: "hint", textContent: [n.date, ko(n.location), ko(n.organizer)].filter(Boolean).join(" · ")}));

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>JIUJITSU STORY 탐색 탭 편집</title>
+<style>
+*{box-sizing:border-box}
+body{font:15px/1.5 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;max-width:860px;margin:0 auto;padding:24px 16px 80px;color:#111;background:#f4f4f6}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:19px;margin:28px 0 10px}
+.hint{color:#666;font-size:13px}
+.card{background:#fff;border-radius:14px;padding:14px 16px;margin:10px 0;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.item{display:flex;gap:10px;align-items:center}
+.item .t{flex:1;min-width:0}.item .t b{display:block}.item .t span{color:#666;font-size:13px}
+button{font:inherit;border:0;border-radius:10px;padding:8px 12px;background:#e9e9ee;cursor:pointer}
+button.primary{background:#111;color:#fff}button.danger{background:#fde8e8;color:#b00020}
+button.small{padding:4px 9px;font-size:13px}
+label{display:block;font-size:13px;color:#444;margin:10px 0 3px}
+input[type=text],input[type=url],input[type=date],textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid #ccc;border-radius:9px;background:#fff}
+textarea{min-height:120px;font:12px/1.4 ui-monospace,Menlo,monospace}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.err{color:#b00020;font-size:13px;margin-top:8px;white-space:pre-line}
+.ok{color:#0a7a2f;font-size:13px;margin-top:8px}
+.badge{display:inline-block;font-size:11px;background:#111;color:#fff;border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.steps li{margin:4px 0}
+dialog{border:0;border-radius:16px;padding:18px;width:min(560px,94vw);max-height:90vh}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+.preview{background:#f4f4f6;border-radius:12px;padding:12px;margin-top:12px}
+.preview .pv{background:#fff;border-radius:12px;padding:12px}
+.code{display:inline-block;border:1px dashed #999;border-radius:7px;padding:2px 8px;font-weight:700;margin-top:6px}
+@media(prefers-color-scheme:dark){body{background:#111;color:#eee}.card,.preview .pv,dialog{background:#1c1c1e;color:#eee}.preview{background:#000}input,textarea{background:#2c2c2e!important;color:#eee;border-color:#444!important}button{background:#333;color:#eee}button.primary{background:#fff;color:#111}.hint,.item .t span{color:#aaa}label{color:#bbb}}
+</style></head><body>
+<h1>탐색 탭 편집</h1>
+<p class="hint">제휴 브랜드와 대회 일정을 고치는 페이지입니다. 이 페이지는 아무것도 저장하거나 보내지 않습니다. 고친 뒤 아래 "3. 올리기" 순서대로 GitHub에 붙여 넣으면 앱에 반영됩니다(최대 6시간).</p>
+
+<div class="card">
+<b>1. 불러오기</b>
+<div class="row" style="margin-top:8px"><button class="primary" id="loadLive">지금 공개된 목록 불러오기</button><button id="loadDraft">이 기기에 임시 저장한 것 불러오기</button></div>
+<div id="loadMsg" class="hint" style="margin-top:6px"></div>
+</div>
+
+<h2>제휴 브랜드 <span class="hint" id="brandCount"></span></h2>
+<div id="brands"></div>
+<button id="addBrand">+ 브랜드 추가</button>
+
+<h2>대회 일정 <span class="hint" id="eventCount"></span></h2>
+<p class="hint">지난 대회는 앱에서 저절로 숨겨집니다. 돈을 받고 올린 대회는 "광고"를 꼭 켜 주세요.</p>
+<div id="events"></div>
+<button id="addEvent">+ 대회 추가</button>
+
+<h2>3. 올리기</h2>
+<div class="card">
+<ol class="steps">
+<li><button class="primary" id="copy">목록 복사</button> <span id="copyMsg" class="hint"></span></li>
+<li><a id="ghLink" href="https://github.com/bjjstoryseunghyun-hub/jiujitsu-story/edit/main/explore.json" target="_blank" rel="noopener">GitHub에서 explore.json 열기</a> (로그인 필요)</li>
+<li>편집 칸을 눌러 전체 선택(⌘A) 후 붙여넣기(⌘V)</li>
+<li>오른쪽 위 "Commit changes" → 다시 "Commit changes"</li>
+</ol>
+<div id="checkMsg"></div>
+<details style="margin-top:10px"><summary class="hint">목록 내용 직접 보기·붙여넣기</summary>
+<textarea id="raw" spellcheck="false"></textarea>
+<div class="row" style="margin-top:6px"><button id="applyRaw">붙여넣은 내용으로 바꾸기</button></div>
+</details>
+</div>
+
+<dialog id="dlg"><form method="dialog" id="form"></form></dialog>
+
+<script>
+"use strict";
+const LIVE = "explore.json";
+const DRAFT = "explore-draft";
+const MAX_TEXT = 160;
+let data = {version: 1, competitions: [], brands: []};
+
+const BRAND_FIELDS = [
+  {k: "name", label: "브랜드 이름", local: true, req: true},
+  {k: "category", label: "분류 (예: 도복, 용품, 보충제)", local: true},
+  {k: "tagline", label: "한 줄 소개", local: true},
+  {k: "benefit", label: "앱 사용자 혜택 (예: 10% 할인)", local: true},
+  {k: "code", label: "할인 코드 (영문·숫자)", type: "code"},
+  {k: "url", label: "링크 (https://…)", type: "url"}
+];
+const EVENT_FIELDS = [
+  {k: "name", label: "대회 이름", local: true, req: true},
+  {k: "date", label: "날짜", type: "date", req: true},
+  {k: "location", label: "장소", local: true},
+  {k: "organizer", label: "주최", local: true},
+  {k: "note", label: "메모 (예: 접수 마감 2주 전)", local: true},
+  {k: "url", label: "접수 페이지 링크 (https://…)", type: "url"},
+  {k: "sponsored", label: "광고 (돈을 받고 올린 대회)", type: "check"}
+];
+
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, kids = []) => { const e = document.createElement(tag); Object.assign(e, props); for (const k of kids) e.append(k); return e; };
+const ko = v => v == null ? "" : typeof v === "string" ? v : (v.ko || v["*"] || v.en || "");
+const en = v => v == null || typeof v === "string" ? "" : (v.en || "");
+
+function localValue(k, e) {
+  k = k.trim(); e = e.trim();
+  if (!k && !e) return undefined;
+  if (!e) return k;
+  return k ? {ko: k, en: e} : {en: e};
+}
+function slug(text) {
+  const base = text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24);
+  return (base || "item") + "-" + Math.random().toString(36).slice(2, 7);
+}
+
+function validate() {
+  const problems = [];
+  const check = (list, fields, what) => list.forEach((item, i) => {
+    const who = `${what} ${i + 1}번 (${ko(item.name) || "이름 없음"})`;
+    for (const f of fields) {
+      const v = item[f.k];
+      if (f.req && !(f.local ? ko(v) || en(v) : v)) problems.push(`${who}: ${f.label} 칸이 비어 있습니다.`);
+      if (f.local && v) for (const t of [ko(v), en(v)]) if (t.length > MAX_TEXT) problems.push(`${who}: ${f.label}이(가) ${MAX_TEXT}자를 넘습니다.`);
+      if (f.type === "url" && v && !/^https:\/\/[^\s]+\.[^\s]+$/i.test(v)) problems.push(`${who}: 링크는 https:// 로 시작하는 주소여야 합니다.`);
+      if (f.type === "date" && v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) problems.push(`${who}: 날짜 형식이 맞지 않습니다.`);
+      if (f.type === "code" && v && !/^[A-Za-z0-9_-]{1,30}$/.test(v)) problems.push(`${who}: 할인 코드는 영문·숫자 30자 이내여야 합니다.`);
+    }
+  });
+  check(data.brands, BRAND_FIELDS, "브랜드");
+  check(data.competitions, EVENT_FIELDS, "대회");
+  if (data.brands.length > 60) problems.push("브랜드는 60개까지만 앱에 보입니다.");
+  if (data.competitions.length > 60) problems.push("대회는 60개까지만 앱에 보입니다.");
+  return problems;
+}
+
+function output() {
+  const today = new Date();
+  const pad = n => String(n).padStart(2, "0");
+  const out = {version: 1, updated: `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`, competitions: data.competitions, brands: data.brands};
+  return JSON.stringify(out, null, 2) + "\n";
+}
+
+function save() {
+  try { localStorage.setItem(DRAFT, JSON.stringify(data)); } catch (_) {}
+  render();
+}
+
+function render() {
+  const draw = (box, list, kind) => {
+    box.replaceChildren();
+    if (!list.length) box.append(el("p", {className: "hint", textContent: "아직 없습니다."}));
+    list.forEach((item, i) => {
+      const sub = kind === "brand"
+        ? [ko(item.category), ko(item.benefit), item.code].filter(Boolean).join(" · ")
+        : [item.date, ko(item.location)].filter(Boolean).join(" · ");
+      const title = el("b", {textContent: ko(item.name) || en(item.name) || "(이름 없음)"});
+      if (item.sponsored) title.append(el("span", {className: "badge", textContent: "광고"}));
+      const btn = (text, fn, cls = "small") => { const b = el("button", {className: cls, textContent: text}); b.onclick = fn; return b; };
+      box.append(el("div", {className: "card item"}, [
+        el("div", {className: "t"}, [title, el("span", {textContent: sub})]),
+        btn("↑", () => move(list, i, -1)), btn("↓", () => move(list, i, 1)),
+        btn("수정", () => openForm(kind, i)),
+        btn("삭제", () => { if (confirm(`"${ko(item.name)}"을(를) 지울까요?`)) { list.splice(i, 1); save(); } }, "small danger")
+      ]));
+    });
+  };
+  draw($("brands"), data.brands, "brand");
+  draw($("events"), data.competitions, "event");
+  $("brandCount").textContent = `${data.brands.length}개`;
+  $("eventCount").textContent = `${data.competitions.length}개`;
+  $("raw").value = output();
+  const problems = validate();
+  $("checkMsg").replaceChildren(problems.length
+    ? el("div", {className: "err", textContent: "올리기 전에 고쳐 주세요:\n" + problems.join("\n")})
+    : el("div", {className: "ok", textContent: "확인 완료: 올려도 되는 목록입니다."}));
+  $("copy").disabled = problems.length > 0;
+}
+
+function move(list, i, d) {
+  const j = i + d;
+  if (j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  save();
+}
+
+function openForm(kind, index) {
+  const list = kind === "brand" ? data.brands : data.competitions;
+  const fields = kind === "brand" ? BRAND_FIELDS : EVENT_FIELDS;
+  const item = index == null ? {} : list[index];
+  const form = $("form");
+  form.replaceChildren(el("h2", {textContent: (index == null ? "추가: " : "수정: ") + (kind === "brand" ? "제휴 브랜드" : "대회"), style: "margin-top:0"}));
+  const inputs = {};
+  for (const f of fields) {
+    if (f.local) {
+      const a = el("input", {type: "text", value: ko(item[f.k]), placeholder: "한국어", maxLength: MAX_TEXT});
+      const b = el("input", {type: "text", value: en(item[f.k]), placeholder: "English (선택)", maxLength: MAX_TEXT});
+      inputs[f.k] = [a, b];
+      form.append(el("label", {textContent: f.label + (f.req ? " *" : "")}), el("div", {className: "two"}, [a, b]));
+    } else if (f.type === "check") {
+      const c = el("input", {type: "checkbox", checked: !!item[f.k]});
+      inputs[f.k] = c;
+      form.append(el("label", {}, [c, " " + f.label]));
+    } else {
+      const t = el("input", {type: f.type === "date" ? "date" : f.type === "url" ? "url" : "text", value: item[f.k] || ""});
+      if (f.type === "url") t.placeholder = "https://";
+      if (f.type === "code") t.maxLength = 30;
+      inputs[f.k] = t;
+      form.append(el("label", {textContent: f.label + (f.req ? " *" : "")}), t);
+    }
+  }
+  const err = el("div", {className: "err"});
+  const pv = el("div", {className: "preview"}, [el("div", {className: "hint", textContent: "앱에서 보이는 모습(대략)"}), el("div", {className: "pv"})]);
+  const read = () => {
+    const next = {id: item.id || slug(inputs.name[1].value || inputs.name[0].value)};
+    for (const f of fields) {
+      let v;
+      if (f.local) v = localValue(inputs[f.k][0].value, inputs[f.k][1].value);
+      else if (f.type === "check") v = inputs[f.k].checked || undefined;
+      else v = inputs[f.k].value.trim() || undefined;
+      if (v !== undefined) next[f.k] = v;
+    }
+    return next;
+  };
+  const preview = () => {
+    const n = read(), box = pv.lastChild;
+    box.replaceChildren();
+    const title = el("b", {textContent: ko(n.name) || "(이름)"});
+    if (n.sponsored) title.append(el("span", {className: "badge", textContent: "광고"}));
+    box.append(title);
+    if (kind === "brand") {
+      if (n.category) box.append(el("div", {className: "hint", textContent: ko(n.category)}));
+      if (n.tagline) box.append(el("div", {textContent: ko(n.tagline)}));
+      if (n.benefit) box.append(el("div", {textContent: "🎁 " + ko(n.benefit)}));
+      if (n.code) box.append(el("div", {className: "code", textContent: n.code}));
+    } else {
+      box.append(el("div", {className: "hint", textContent: [n.date, ko(n.location), ko(n.organizer)].filter(Boolean).join(" · ")}));
+      if (n.note) box.append(el("div", {textContent: ko(n.note)}));
+    }
+  };
+  form.oninput = preview;
+  const cancel = el("button", {type: "button", textContent: "취소"});
+  cancel.onclick = () => $("dlg").close();
+  const ok = el("button", {type: "button", className: "primary", textContent: "저장"});
+  ok.onclick = () => {
+    const n = read();
+    const old = data;
+    const copy = {...data, brands: [...data.brands], competitions: [...data.competitions]};
+    const target = kind === "brand" ? copy.brands : copy.competitions;
+    if (index == null) target.push(n); else target[index] = n;
+    data = copy;
+    const mine = validate().filter(p => p.includes(`(${ko(n.name) || "이름 없음"})`));
+    if (mine.length) { data = old; err.textContent = mine.join("\n"); return; }
+    $("dlg").close();
+    save();
+  };
+  form.append(pv, err, el("div", {className: "row", style: "justify-content:flex-end;margin-top:12px"}, [cancel, ok]));
+  preview();
+  $("dlg").showModal();
+}
+
+function accept(obj, source) {
+  if (!obj || typeof obj !== "object" || !Array.isArray(obj.brands || []) || !Array.isArray(obj.competitions || [])) throw new Error("모양이 맞지 않습니다");
+  data = {version: 1, brands: obj.brands || [], competitions: obj.competitions || []};
+  save();
+  $("loadMsg").textContent = `${source}에서 불러왔습니다: 브랜드 ${data.brands.length}개, 대회 ${data.competitions.length}개`;
+}
+
+$("loadLive").onclick = async () => {
+  try {
+    const r = await fetch(LIVE + "?t=" + Date.now(), {cache: "no-store"});
+    if (!r.ok) throw new Error(r.status);
+    accept(await r.json(), "공개 목록");
+  } catch (e) { $("loadMsg").textContent = "공개 목록을 불러오지 못했습니다. 인터넷 연결을 확인하세요."; }
+};
+$("loadDraft").onclick = () => {
+  try { accept(JSON.parse(localStorage.getItem(DRAFT) || "null"), "임시 저장"); }
+  catch (e) { $("loadMsg").textContent = "임시 저장한 내용이 없습니다."; }
+};
+$("addBrand").onclick = () => openForm("brand", null);
+$("addEvent").onclick = () => openForm("event", null);
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText(output()); $("copyMsg").textContent = "복사했습니다. 이제 GitHub에 붙여 넣으세요."; }
+  catch (e) { $("raw").select(); $("copyMsg").textContent = "자동 복사가 안 됩니다. 아래 '목록 내용 직접 보기'에서 복사하세요."; }
+};
+$("applyRaw").onclick = () => {
+  try { accept(JSON.parse($("raw").value), "붙여넣은 내용"); }
+  catch (e) { alert("읽을 수 없는 내용입니다. 복사한 목록 전체를 붙여 넣었는지 확인하세요."); }
+};
+render();
+$("loadLive").click();
+</script>
+</body></html>

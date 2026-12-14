@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
 <title>JIUJITSU STORY 탐색 탭 편집</title>
 <style>
 *{box-sizing:border-box}
-body{font:15px/1.5 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;max-width:860px;margin:0 auto;padding:24px 16px 80px;color:#111;background:#f4f4f6}
+body{font:15px/1.5 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;max-width:860px;margin:0 auto;padding:24px 16px 120px;color:#111;background:#f4f4f6}
 h1{font-size:24px;margin:0 0 4px}h2{font-size:19px;margin:28px 0 10px}
 .hint{color:#666;font-size:13px}
 .card{background:#fff;border-radius:14px;padding:14px 16px;margin:10px 0;box-shadow:0 1px 3px rgba(0,0,0,.06)}
@@ -11,31 +13,48 @@ h1{font-size:24px;margin:0 0 4px}h2{font-size:19px;margin:28px 0 10px}
 .item{display:flex;gap:10px;align-items:center}
 .item .t{flex:1;min-width:0}.item .t b{display:block}.item .t span{color:#666;font-size:13px}
 button{font:inherit;border:0;border-radius:10px;padding:8px 12px;background:#e9e9ee;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
 button.primary{background:#111;color:#fff}button.danger{background:#fde8e8;color:#b00020}
-button.small{padding:4px 9px;font-size:13px}
+button.small{padding:4px 9px;font-size:13px}button.big{width:100%;padding:14px;font-size:17px;font-weight:700}
 label{display:block;font-size:13px;color:#444;margin:10px 0 3px}
-input[type=text],input[type=url],input[type=date],textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid #ccc;border-radius:9px;background:#fff}
+input[type=text],input[type=url],input[type=date],input[type=password],textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid #ccc;border-radius:9px;background:#fff}
 textarea{min-height:120px;font:12px/1.4 ui-monospace,Menlo,monospace}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .err{color:#b00020;font-size:13px;margin-top:8px;white-space:pre-line}
-.ok{color:#0a7a2f;font-size:13px;margin-top:8px}
+.ok{color:#0a7a2f;font-size:13px;margin-top:8px;white-space:pre-line}
 .badge{display:inline-block;font-size:11px;background:#111;color:#fff;border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:middle}
-.steps li{margin:4px 0}
+.dirty{background:#fff4d6;border-radius:10px;padding:8px 12px;font-size:13px;margin:10px 0}
+ol li{margin:5px 0}
 dialog{border:0;border-radius:16px;padding:18px;width:min(560px,94vw);max-height:90vh}
 dialog::backdrop{background:rgba(0,0,0,.35)}
 .preview{background:#f4f4f6;border-radius:12px;padding:12px;margin-top:12px}
 .preview .pv{background:#fff;border-radius:12px;padding:12px}
 .code{display:inline-block;border:1px dashed #999;border-radius:7px;padding:2px 8px;font-weight:700;margin-top:6px}
-@media(prefers-color-scheme:dark){body{background:#111;color:#eee}.card,.preview .pv,dialog{background:#1c1c1e;color:#eee}.preview{background:#000}input,textarea{background:#2c2c2e!important;color:#eee;border-color:#444!important}button{background:#333;color:#eee}button.primary{background:#fff;color:#111}.hint,.item .t span{color:#aaa}label{color:#bbb}}
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(244,244,246,.94);backdrop-filter:blur(8px);padding:10px 16px 18px;border-top:1px solid #ddd}
+.bar>div{max-width:860px;margin:0 auto}
+@media(prefers-color-scheme:dark){body{background:#111;color:#eee}.card,.preview .pv,dialog{background:#1c1c1e;color:#eee}.preview{background:#000}input,textarea{background:#2c2c2e!important;color:#eee;border-color:#444!important}button{background:#333;color:#eee}button.primary{background:#fff;color:#111}.hint,.item .t span{color:#aaa}label{color:#bbb}.bar{background:rgba(17,17,17,.94);border-color:#333}.dirty{background:#3a3000}}
 </style></head><body>
 <h1>탐색 탭 편집</h1>
-<p class="hint">제휴 브랜드와 대회 일정을 고치는 페이지입니다. 이 페이지는 아무것도 저장하거나 보내지 않습니다. 고친 뒤 아래 "3. 올리기" 순서대로 GitHub에 붙여 넣으면 앱에 반영됩니다(최대 6시간).</p>
+<p class="hint">제휴 브랜드와 대회 일정을 고치고 아래 "올리기"를 누르면 끝입니다. 앱에는 보통 몇 분, 늦어도 6시간 안에 반영됩니다.</p>
 
-<div class="card">
-<b>1. 불러오기</b>
-<div class="row" style="margin-top:8px"><button class="primary" id="loadLive">지금 공개된 목록 불러오기</button><button id="loadDraft">이 기기에 임시 저장한 것 불러오기</button></div>
-<div id="loadMsg" class="hint" style="margin-top:6px"></div>
+<div class="card" id="setup">
+<b>처음 한 번만: GitHub 연결</b>
+<p class="hint" style="margin:6px 0">이 기기에서 "올리기" 버튼을 쓰려면 이 저장소에만 쓸 수 있는 열쇠(토큰)가 필요합니다. 열쇠는 이 기기 브라우저에만 저장되고 GitHub 말고는 어디에도 보내지 않습니다.</p>
+<ol class="hint">
+<li><a href="https://github.com/settings/personal-access-tokens/new?name=JIUJITSU%20STORY%20editor&amp;description=explore.json%20editing&amp;target_name=bjjstoryseunghyun-hub&amp;expires_in=366&amp;contents=write" target="_blank" rel="noopener noreferrer">열쇠 만들기 페이지 열기</a> (GitHub 로그인)</li>
+<li>Repository access → <b>Only select repositories</b> → <b>jiujitsu-story</b> 하나만 고르기</li>
+<li>Permissions → Repository permissions → <b>Contents</b> 를 <b>Read and write</b> 로</li>
+<li>맨 아래 <b>Generate token</b> → 나온 열쇠(github_pat_…)를 복사해 아래 칸에 붙여넣기</li>
+</ol>
+<div class="row"><input type="password" id="token" placeholder="github_pat_…" autocomplete="off" style="flex:1;min-width:200px"><button class="primary" id="saveToken">연결</button></div>
+<div id="tokenMsg"></div>
 </div>
+<div class="card" id="connected" hidden>
+<div class="row"><span style="flex:1">✅ GitHub 연결됨 <span class="hint" id="who"></span></span><button class="small" id="forget">연결 끊기</button></div>
+</div>
+
+<div id="dirtyNote" class="dirty" hidden>아직 올리지 않은 변경이 있습니다.</div>
+<div id="loadMsg" class="hint"></div>
 
 <h2>제휴 브랜드 <span class="hint" id="brandCount"></span></h2>
 <div id="brands"></div>
@@ -46,29 +65,31 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 <div id="events"></div>
 <button id="addEvent">+ 대회 추가</button>
 
-<h2>3. 올리기</h2>
+<details style="margin-top:28px"><summary class="hint">고급: 다시 불러오기 · 직접 복사/붙여넣기</summary>
 <div class="card">
-<ol class="steps">
-<li><button class="primary" id="copy">목록 복사</button> <span id="copyMsg" class="hint"></span></li>
-<li><a id="ghLink" href="https://github.com/bjjstoryseunghyun-hub/jiujitsu-story/edit/main/explore.json" target="_blank" rel="noopener">GitHub에서 explore.json 열기</a> (로그인 필요)</li>
-<li>편집 칸을 눌러 전체 선택(⌘A) 후 붙여넣기(⌘V)</li>
-<li>오른쪽 위 "Commit changes" → 다시 "Commit changes"</li>
-</ol>
-<div id="checkMsg"></div>
-<details style="margin-top:10px"><summary class="hint">목록 내용 직접 보기·붙여넣기</summary>
-<textarea id="raw" spellcheck="false"></textarea>
+<div class="row"><button id="loadLive">공개된 목록 다시 불러오기 (고친 내용 버림)</button><button id="copy">목록 복사</button></div>
+<div id="copyMsg" class="hint"></div>
+<textarea id="raw" spellcheck="false" style="margin-top:8px"></textarea>
 <div class="row" style="margin-top:6px"><button id="applyRaw">붙여넣은 내용으로 바꾸기</button></div>
-</details>
 </div>
+</details>
+
+<div class="bar"><div>
+<div id="checkMsg"></div>
+<button class="primary big" id="publish">올리기</button>
+</div></div>
 
 <dialog id="dlg"><form method="dialog" id="form"></form></dialog>
 
 <script>
 "use strict";
-const LIVE = "explore.json";
-const DRAFT = "explore-draft";
+const REPO = "bjjstoryseunghyun-hub/jiujitsu-story";
+const PATH = "explore.json";
+const API = `https://api.github.com/repos/${REPO}/contents/${PATH}`;
+const DRAFT = "explore-draft", TOKEN = "gh-token";
 const MAX_TEXT = 160;
 let data = {version: 1, competitions: [], brands: []};
+let baseSha = null, published = "";
 
 const BRAND_FIELDS = [
   {k: "name", label: "브랜드 이름", local: true, req: true},
@@ -92,6 +113,7 @@ const $ = id => document.getElementById(id);
 const el = (tag, props = {}, kids = []) => { const e = document.createElement(tag); Object.assign(e, props); for (const k of kids) e.append(k); return e; };
 const ko = v => v == null ? "" : typeof v === "string" ? v : (v.ko || v["*"] || v.en || "");
 const en = v => v == null || typeof v === "string" ? "" : (v.en || "");
+const token = () => { try { return localStorage.getItem(TOKEN) || ""; } catch (_) { return ""; } };
 
 function localValue(k, e) {
   k = k.trim(); e = e.trim();
@@ -124,15 +146,15 @@ function validate() {
   return problems;
 }
 
+const body = () => JSON.stringify({competitions: data.competitions, brands: data.brands});
 function output() {
-  const today = new Date();
-  const pad = n => String(n).padStart(2, "0");
-  const out = {version: 1, updated: `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`, competitions: data.competitions, brands: data.brands};
+  const d = new Date(), pad = n => String(n).padStart(2, "0");
+  const out = {version: 1, updated: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, competitions: data.competitions, brands: data.brands};
   return JSON.stringify(out, null, 2) + "\n";
 }
 
 function save() {
-  try { localStorage.setItem(DRAFT, JSON.stringify(data)); } catch (_) {}
+  try { localStorage.setItem(DRAFT, JSON.stringify({data, baseSha, published})); } catch (_) {}
   render();
 }
 
@@ -160,10 +182,17 @@ function render() {
   $("brandCount").textContent = `${data.brands.length}개`;
   $("eventCount").textContent = `${data.competitions.length}개`;
   $("raw").value = output();
+  const dirty = body() !== published;
+  $("dirtyNote").hidden = !dirty;
   const problems = validate();
   $("checkMsg").replaceChildren(problems.length
     ? el("div", {className: "err", textContent: "올리기 전에 고쳐 주세요:\n" + problems.join("\n")})
-    : el("div", {className: "ok", textContent: "확인 완료: 올려도 되는 목록입니다."}));
+    : el("div"));
+  const has = !!token();
+  $("setup").hidden = has;
+  $("connected").hidden = !has;
+  $("publish").disabled = problems.length > 0 || !dirty || !has;
+  $("publish").textContent = !has ? "올리기 (먼저 위에서 GitHub 연결)" : dirty ? "올리기" : "올릴 변경 없음";
   $("copy").disabled = problems.length > 0;
 }
 
@@ -180,12 +209,15 @@ function openForm(kind, index) {
   const item = index == null ? {} : list[index];
   const form = $("form");
   form.replaceChildren(el("h2", {textContent: (index == null ? "추가: " : "수정: ") + (kind === "brand" ? "제휴 브랜드" : "대회"), style: "margin-top:0"}));
-  const inputs = {};
+  const inputs = {}, enBoxes = [];
+  const hasEnglish = fields.some(f => f.local && en(item[f.k]));
+  const enToggle = el("input", {type: "checkbox", checked: hasEnglish});
   for (const f of fields) {
     if (f.local) {
       const a = el("input", {type: "text", value: ko(item[f.k]), placeholder: "한국어", maxLength: MAX_TEXT});
       const b = el("input", {type: "text", value: en(item[f.k]), placeholder: "English (선택)", maxLength: MAX_TEXT});
       inputs[f.k] = [a, b];
+      enBoxes.push(b);
       form.append(el("label", {textContent: f.label + (f.req ? " *" : "")}), el("div", {className: "two"}, [a, b]));
     } else if (f.type === "check") {
       const c = el("input", {type: "checkbox", checked: !!item[f.k]});
@@ -199,13 +231,16 @@ function openForm(kind, index) {
       form.append(el("label", {textContent: f.label + (f.req ? " *" : "")}), t);
     }
   }
+  const showEnglish = () => { for (const b of enBoxes) { b.hidden = !enToggle.checked; b.parentNode.className = enToggle.checked ? "two" : ""; } };
+  enToggle.onchange = showEnglish;
+  form.append(el("label", {}, [enToggle, " 영어로도 쓰기 (해외 사용자에게 보일 글)"]));
   const err = el("div", {className: "err"});
   const pv = el("div", {className: "preview"}, [el("div", {className: "hint", textContent: "앱에서 보이는 모습(대략)"}), el("div", {className: "pv"})]);
   const read = () => {
     const next = {id: item.id || slug(inputs.name[1].value || inputs.name[0].value)};
     for (const f of fields) {
       let v;
-      if (f.local) v = localValue(inputs[f.k][0].value, inputs[f.k][1].value);
+      if (f.local) v = localValue(inputs[f.k][0].value, enToggle.checked ? inputs[f.k][1].value : "");
       else if (f.type === "check") v = inputs[f.k].checked || undefined;
       else v = inputs[f.k].value.trim() || undefined;
       if (v !== undefined) next[f.k] = v;
@@ -245,39 +280,124 @@ function openForm(kind, index) {
     save();
   };
   form.append(pv, err, el("div", {className: "row", style: "justify-content:flex-end;margin-top:12px"}, [cancel, ok]));
+  showEnglish();
   preview();
   $("dlg").showModal();
 }
 
-function accept(obj, source) {
+function accept(obj, source, sha) {
   if (!obj || typeof obj !== "object" || !Array.isArray(obj.brands || []) || !Array.isArray(obj.competitions || [])) throw new Error("모양이 맞지 않습니다");
   data = {version: 1, brands: obj.brands || [], competitions: obj.competitions || []};
+  if (sha !== undefined) { baseSha = sha; published = body(); }
   save();
-  $("loadMsg").textContent = `${source}에서 불러왔습니다: 브랜드 ${data.brands.length}개, 대회 ${data.competitions.length}개`;
+  $("loadMsg").textContent = `${source}: 브랜드 ${data.brands.length}개, 대회 ${data.competitions.length}개`;
 }
 
-$("loadLive").onclick = async () => {
+function decode(b64) {
+  const bin = atob(b64.replace(/\s/g, ""));
+  return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+}
+function encode(text) {
+  const bytes = new TextEncoder().encode(text);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function headers() {
+  const h = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"};
+  if (token()) h.Authorization = "Bearer " + token();
+  return h;
+}
+async function fetchLive() {
+  const r = await fetch(API + "?ref=main", {headers: headers(), cache: "no-store"});
+  if (!r.ok) throw new Error(String(r.status));
+  const j = await r.json();
+  return {obj: JSON.parse(decode(j.content)), sha: j.sha};
+}
+
+async function loadLive() {
+  $("loadMsg").textContent = "공개된 목록을 불러오는 중…";
+  try { const {obj, sha} = await fetchLive(); accept(obj, "지금 공개된 목록", sha); }
+  catch (e) { $("loadMsg").textContent = "공개 목록을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침하세요."; }
+}
+
+$("publish").onclick = async () => {
+  const btn = $("publish");
+  if (validate().length || !token()) return;
+  btn.disabled = true; btn.textContent = "올리는 중…";
+  const say = (cls, text) => $("checkMsg").replaceChildren(el("div", {className: cls, textContent: text}));
   try {
-    const r = await fetch(LIVE + "?t=" + Date.now(), {cache: "no-store"});
-    if (!r.ok) throw new Error(r.status);
-    accept(await r.json(), "공개 목록");
-  } catch (e) { $("loadMsg").textContent = "공개 목록을 불러오지 못했습니다. 인터넷 연결을 확인하세요."; }
+    const live = await fetchLive();
+    if (baseSha && live.sha !== baseSha && !confirm("이 페이지를 연 뒤에 다른 곳에서 목록이 바뀌었습니다. 지금 내용으로 덮어쓸까요?")) { render(); return; }
+    const r = await fetch(API, {method: "PUT", headers: {...headers(), "Content-Type": "application/json"},
+      body: JSON.stringify({message: "탐색 탭 목록 수정", content: encode(output()), sha: live.sha, branch: "main"})});
+    if (!r.ok) {
+      const why = r.status === 401 ? "열쇠가 틀렸거나 기한이 지났습니다. '연결 끊기' 후 새 열쇠로 연결하세요."
+        : (r.status === 403 || r.status === 404) ? "이 열쇠로는 jiujitsu-story 에 쓸 수 없습니다. 열쇠를 만들 때 저장소와 Contents: Read and write 를 확인하세요."
+        : r.status === 409 || r.status === 422 ? "그 사이에 목록이 바뀌었습니다. 다시 눌러 주세요."
+        : `GitHub 오류 (${r.status}). 잠시 뒤 다시 해 보세요.`;
+      throw new Error(why);
+    }
+    const j = await r.json();
+    baseSha = j.content && j.content.sha || null;
+    published = body();
+    save();
+    say("ok", "올렸습니다! 앱에는 보통 몇 분, 늦어도 6시간 안에 반영됩니다.");
+  } catch (e) {
+    render();
+    say("err", e.message && !/^\d+$/.test(e.message) && e.message !== "Failed to fetch" ? e.message : "올리지 못했습니다. 인터넷 연결을 확인하세요.");
+  }
 };
-$("loadDraft").onclick = () => {
-  try { accept(JSON.parse(localStorage.getItem(DRAFT) || "null"), "임시 저장"); }
-  catch (e) { $("loadMsg").textContent = "임시 저장한 내용이 없습니다."; }
+
+$("saveToken").onclick = async () => {
+  const t = $("token").value.trim();
+  const msg = $("tokenMsg");
+  if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(t)) { msg.className = "err"; msg.textContent = "github_pat_ 로 시작하는 열쇠 전체를 붙여 넣어 주세요."; return; }
+  msg.className = "hint"; msg.textContent = "확인 중…";
+  try {
+    const r = await fetch("https://api.github.com/user", {headers: {"Accept": "application/vnd.github+json", "Authorization": "Bearer " + t}});
+    if (!r.ok) throw new Error();
+    localStorage.setItem(TOKEN, t);
+    $("token").value = "";
+    msg.textContent = "";
+    showWho();
+    render();
+  } catch (e) { msg.className = "err"; msg.textContent = "열쇠를 확인하지 못했습니다. 복사가 잘 됐는지, 기한이 남았는지 확인하세요."; }
 };
+async function showWho() {
+  if (!token()) return;
+  try { const r = await fetch("https://api.github.com/user", {headers: headers()}); if (r.ok) $("who").textContent = "(" + (await r.json()).login + ")"; } catch (_) {}
+}
+$("forget").onclick = () => {
+  if (!confirm("이 기기에서 GitHub 열쇠를 지울까요? (GitHub 설정에서 열쇠 자체를 지우려면 Settings → Developer settings 에서)")) return;
+  try { localStorage.removeItem(TOKEN); } catch (_) {}
+  $("who").textContent = "";
+  render();
+};
+$("loadLive").onclick = () => { if (body() === published || confirm("올리지 않은 변경을 버리고 다시 불러올까요?")) loadLive(); };
 $("addBrand").onclick = () => openForm("brand", null);
 $("addEvent").onclick = () => openForm("event", null);
 $("copy").onclick = async () => {
-  try { await navigator.clipboard.writeText(output()); $("copyMsg").textContent = "복사했습니다. 이제 GitHub에 붙여 넣으세요."; }
-  catch (e) { $("raw").select(); $("copyMsg").textContent = "자동 복사가 안 됩니다. 아래 '목록 내용 직접 보기'에서 복사하세요."; }
+  try { await navigator.clipboard.writeText(output()); $("copyMsg").textContent = "복사했습니다."; }
+  catch (e) { $("raw").select(); $("copyMsg").textContent = "자동 복사가 안 됩니다. 아래 칸에서 직접 복사하세요."; }
 };
 $("applyRaw").onclick = () => {
   try { accept(JSON.parse($("raw").value), "붙여넣은 내용"); }
-  catch (e) { alert("읽을 수 없는 내용입니다. 복사한 목록 전체를 붙여 넣었는지 확인하세요."); }
+  catch (e) { alert("읽을 수 없는 내용입니다. 목록 전체를 붙여 넣었는지 확인하세요."); }
 };
-render();
-$("loadLive").click();
+
+// 올리지 않은 변경이 있으면 이어서 고치고, 없으면 공개된 목록을 새로 불러옵니다.
+let draft = null;
+try { draft = JSON.parse(localStorage.getItem(DRAFT) || "null"); } catch (_) {}
+if (draft && draft.data && JSON.stringify({competitions: draft.data.competitions, brands: draft.data.brands}) !== draft.published) {
+  data = draft.data; baseSha = draft.baseSha; published = draft.published;
+  render();
+  $("loadMsg").textContent = "지난번에 고치다 만 내용을 이어서 보여 줍니다. 버리려면 아래 '고급 → 다시 불러오기'.";
+} else {
+  render();
+  loadLive();
+}
+showWho();
+window.addEventListener("beforeunload", e => { if (body() !== published) e.preventDefault(); });
 </script>
 </body></html>

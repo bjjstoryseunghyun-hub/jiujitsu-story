@@ -17,7 +17,7 @@ button:disabled{opacity:.45;cursor:default}
 button.primary{background:#111;color:#fff}button.danger{background:#fde8e8;color:#b00020}
 button.small{padding:4px 9px;font-size:13px}button.big{width:100%;padding:14px;font-size:17px;font-weight:700}
 label{display:block;font-size:13px;color:#444;margin:10px 0 3px}
-input[type=text],input[type=url],input[type=date],input[type=password],textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid #ccc;border-radius:9px;background:#fff}
+input[type=text],input[type=url],input[type=date],input[type=password],textarea{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #ccc;border-radius:9px;background:#fff}
 textarea{min-height:120px;font:12px/1.4 ui-monospace,Menlo,monospace}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .err{color:#b00020;font-size:13px;margin-top:8px;white-space:pre-line}
@@ -32,6 +32,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 .code{display:inline-block;border:1px dashed #999;border-radius:7px;padding:2px 8px;font-weight:700;margin-top:6px}
 .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(244,244,246,.94);backdrop-filter:blur(8px);padding:10px 16px 18px;border-top:1px solid #ddd}
 .bar>div{max-width:860px;margin:0 auto}
+@media(max-width:560px){.item{flex-wrap:wrap}.item .t{flex-basis:100%}}
 @media(prefers-color-scheme:dark){body{background:#111;color:#eee}.card,.preview .pv,dialog{background:#1c1c1e;color:#eee}.preview{background:#000}input,textarea{background:#2c2c2e!important;color:#eee;border-color:#444!important}button{background:#333;color:#eee}button.primary{background:#fff;color:#111}.hint,.item .t span{color:#aaa}label{color:#bbb}.bar{background:rgba(17,17,17,.94);border-color:#333}.dirty{background:#3a3000}}
 </style></head><body>
 <h1>탐색 탭 편집</h1>
@@ -342,6 +343,7 @@ $("publish").onclick = async () => {
     baseSha = j.content && j.content.sha || null;
     published = body();
     save();
+    $("loadMsg").textContent = `지금 공개된 목록: 브랜드 ${data.brands.length}개, 대회 ${data.competitions.length}개`;
     say("ok", "올렸습니다! 앱에는 보통 몇 분, 늦어도 6시간 안에 반영됩니다.");
   } catch (e) {
     render();

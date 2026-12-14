@@ -1,1 +1,14 @@
-{"version": 1, "updated": "2026-12-14", "competitions": [], "brands": []}
+{
+  "version": 1,
+  "updated": "2026-12-15",
+  "competitions": [],
+  "brands": [
+    {
+      "id": "item-d68xi",
+      "name": "스루미라",
+      "category": "주짓수 용품",
+      "tagline": "STAY CORE",
+      "url": "https://thrumira.com/"
+    }
+  ]
+}

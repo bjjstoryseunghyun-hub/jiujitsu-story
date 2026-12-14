@@ -26,9 +26,18 @@ textarea{min-height:120px;font:12px/1.4 ui-monospace,Menlo,monospace}
 .badge{display:inline-block;font-size:11px;background:#111;color:#fff;border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:middle}
 .dirty{background:#fff4d6;border-radius:10px;padding:8px 12px;font-size:13px;margin:10px 0}
 ol li{margin:5px 0}
-dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);max-height:88vh;overflow:hidden}
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);max-height:84vh;max-height:84dvh;overflow:hidden}
 dialog::backdrop{background:rgba(0,0,0,.6)}
-#form{max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:18px}
+#form{max-height:84vh;max-height:84dvh;display:flex;flex-direction:column;margin:0}
+#form .scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:20px 20px 12px}
+#form .foot{flex:none;display:flex;gap:10px;justify-content:flex-end;padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid rgba(128,128,128,.25)}
+#form .foot button{min-width:84px;padding:10px 16px}
+#form .foot{background:#fff}
+@media(prefers-color-scheme:dark){#form .foot{background:#1c1c1e}}
+.codebar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:9px 12px;border:1px dashed rgba(128,128,128,.6);border-radius:10px}
+.codebar b{font-family:ui-monospace,Menlo,monospace;letter-spacing:.5px}
+.codebar span{font-size:12px;color:#888;white-space:nowrap}
+.divider{height:1px;background:rgba(128,128,128,.25);margin:12px 0 0}
 .logo{width:60px;height:60px;object-fit:contain;padding:6px;border-radius:12px;background:#fff;flex:none;border:1px solid rgba(128,128,128,.3)}
 .head{display:flex;gap:14px;align-items:center}
 .head .names{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
@@ -233,8 +242,9 @@ function openForm(kind, index) {
   const list = kind === "brand" ? data.brands : data.competitions;
   const fields = kind === "brand" ? BRAND_FIELDS : EVENT_FIELDS;
   const item = index == null ? {} : list[index];
-  const form = $("form");
-  form.replaceChildren(el("h2", {textContent: (index == null ? "추가: " : "수정: ") + (kind === "brand" ? "제휴 브랜드" : "대회"), style: "margin-top:0"}));
+  const form = el("div", {className: "scroll"});
+  $("form").replaceChildren(form);
+  form.append(el("h2", {textContent: (index == null ? "추가: " : "수정: ") + (kind === "brand" ? "제휴 브랜드" : "대회"), style: "margin-top:0"}));
   const inputs = {}, enBoxes = [];
   const hasEnglish = fields.some(f => f.local && en(item[f.k]));
   const enToggle = el("input", {type: "checkbox", checked: hasEnglish});
@@ -315,7 +325,7 @@ function openForm(kind, index) {
       const head = el("div", {className: "head"}, [names]);
       if (n.image) head.prepend(el("img", {className: "logo", src: imageSrc(n.image), alt: ""}));
       box.append(head);
-      if (n.code) box.append(el("div", {className: "code", textContent: n.code}));
+      if (n.code) box.append(el("div", {className: "divider"}), el("div", {className: "codebar"}, [el("b", {textContent: n.code}), el("span", {textContent: "⧉ 코드 복사"})]));
     } else {
       box.append(title);
       box.append(el("div", {className: "hint", textContent: [n.date, ko(n.location), ko(n.organizer)].filter(Boolean).join(" · ")}));
@@ -323,7 +333,7 @@ function openForm(kind, index) {
       if (n.image) box.append(el("img", {className: "pic", src: imageSrc(n.image), alt: ""}));
     }
   };
-  form.oninput = preview;
+  $("form").oninput = preview;
   const cancel = el("button", {type: "button", textContent: "취소"});
   cancel.onclick = () => $("dlg").close();
   const ok = el("button", {type: "button", className: "primary", textContent: "저장"});
@@ -339,10 +349,12 @@ function openForm(kind, index) {
     $("dlg").close();
     save();
   };
-  form.append(pv, err, el("div", {className: "row", style: "justify-content:flex-end;margin-top:12px"}, [cancel, ok]));
+  form.append(pv, err);
+  $("form").append(el("div", {className: "foot"}, [cancel, ok]));
   showEnglish();
   preview();
   $("dlg").showModal();
+  form.scrollTop = 0;
 }
 
 // 사진을 긴 쪽 1000px 이하로 줄이고 다시 그립니다(위치 정보 같은 메타데이터가 사라집니다).

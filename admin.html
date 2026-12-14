@@ -29,8 +29,16 @@ ol li{margin:5px 0}
 dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);max-height:88vh;overflow:hidden}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 #form{max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:18px}
-.logo{width:52px;height:52px;object-fit:cover;border-radius:12px;background:#fff;flex:none;border:1px solid rgba(0,0,0,.08)}
-.head{display:flex;gap:12px;align-items:center}
+.logo{width:60px;height:60px;object-fit:contain;padding:6px;border-radius:12px;background:#fff;flex:none;border:1px solid rgba(128,128,128,.3)}
+.head{display:flex;gap:14px;align-items:center}
+.head .names{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.head .cat{color:#888;font-size:12px}.head .tag{font-size:12px}
+.chip{align-self:flex-start;font-size:12px;font-weight:600;background:rgba(0,122,255,.14);border-radius:99px;padding:2px 8px;margin-top:2px}
+.picrow{display:flex;gap:12px;align-items:center}
+.picbox{width:72px;height:72px;flex:none;border-radius:12px;background:#fff;border:1px solid rgba(128,128,128,.3);object-fit:contain;padding:6px}
+.picbox.poster{object-fit:cover;padding:0}
+.picbox.empty{background:transparent;border:1.5px dashed rgba(128,128,128,.5)}
+.picrow .btns{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .preview{background:#f4f4f6;border-radius:12px;padding:12px;margin-top:12px}
 .preview .pv{background:#fff;border-radius:12px;padding:12px}
 .thumb{width:48px;height:48px;object-fit:cover;border-radius:9px;background:#ddd;flex:none}
@@ -186,7 +194,7 @@ function render() {
       if (item.sponsored) title.append(el("span", {className: "badge", textContent: "광고"}));
       const btn = (text, fn, cls = "small") => { const b = el("button", {className: cls, textContent: text}); b.onclick = fn; return b; };
       const kids = [el("div", {className: "t"}, [title, el("span", {textContent: sub})])];
-      if (item.image) kids.unshift(el("img", {className: "thumb", src: imageSrc(item.image), alt: ""}));
+      if (item.image) kids.unshift(el("img", {className: "thumb", src: imageSrc(item.image), alt: "", style: kind === "brand" ? "object-fit:contain;padding:4px;background:#fff" : ""}));
       box.append(el("div", {className: "card item"}, [
         ...kids,
         btn("↑", () => move(list, i, -1)), btn("↓", () => move(list, i, 1)),
@@ -239,14 +247,15 @@ function openForm(kind, index) {
       form.append(el("label", {textContent: f.label + (f.req ? " *" : "")}), el("div", {className: "two"}, [a, b]));
     } else if (f.type === "image") {
       let path = item[f.k] || "";
-      const pic = el("img", {className: kind === "brand" ? "logo" : "pic", alt: "", hidden: !path, style: "margin-top:8px"});
+      const empty = el("div", {className: "picbox empty", hidden: !!path});
+      const pic = el("img", {className: "picbox" + (kind === "brand" ? "" : " poster"), alt: "", hidden: !path});
       if (path) pic.src = imageSrc(path);
       const file = el("input", {type: "file", accept: "image/*", hidden: true});
       const pick = el("button", {type: "button", textContent: path ? "사진 바꾸기" : "사진 고르기"});
       const drop = el("button", {type: "button", className: "danger", textContent: "사진 빼기", hidden: !path});
       const note = el("div", {className: "hint", textContent: "브랜드·주최 측이 써도 된다고 한 사진만 올려 주세요. 사람 얼굴이 크게 나온 사진은 본인 동의가 필요합니다."});
       pick.onclick = () => file.click();
-      drop.onclick = () => { path = ""; pic.hidden = true; drop.hidden = true; pick.textContent = "사진 고르기"; preview(); };
+      drop.onclick = () => { path = ""; pic.hidden = true; empty.hidden = false; drop.hidden = true; pick.textContent = "사진 고르기"; preview(); };
       file.onchange = async () => {
         const f0 = file.files && file.files[0];
         file.value = "";
@@ -256,14 +265,14 @@ function openForm(kind, index) {
           const made = await shrink(f0, kind === "brand" ? "brand" : "event");
           pending[made.path] = made.base64;
           path = made.path;
-          pic.src = imageSrc(path); pic.hidden = false; drop.hidden = false;
+          pic.src = imageSrc(path); pic.hidden = false; empty.hidden = true; drop.hidden = false;
           err.textContent = "";
         } catch (e) { err.textContent = e.message || "이 사진은 쓸 수 없습니다."; }
         pick.disabled = false; pick.textContent = path ? "사진 바꾸기" : "사진 고르기";
         preview();
       };
       inputs[f.k] = {get value() { return path; }};
-      form.append(el("label", {textContent: f.label}), el("div", {className: "row"}, [pick, drop, file]), pic, note);
+      form.append(el("label", {textContent: f.label}), el("div", {className: "picrow"}, [empty, pic, el("div", {className: "btns"}, [pick, drop]), file]), note);
     } else if (f.type === "check") {
       const c = el("input", {type: "checkbox", checked: !!item[f.k]});
       inputs[f.k] = c;
@@ -299,13 +308,13 @@ function openForm(kind, index) {
     if (n.sponsored) title.append(el("span", {className: "badge", textContent: "광고"}));
     if (kind === "brand") {
       // 앱처럼 브랜드 사진은 이름 옆 작은 로고 자리에 보입니다.
-      const names = el("div", {}, [title]);
-      if (n.category) names.append(el("div", {className: "hint", textContent: ko(n.category)}));
+      const names = el("div", {className: "names"}, [title]);
+      if (n.category) names.append(el("div", {className: "cat", textContent: ko(n.category)}));
+      if (n.tagline) names.append(el("div", {className: "tag", textContent: ko(n.tagline)}));
+      if (n.benefit) names.append(el("div", {className: "chip", textContent: "🎁 " + ko(n.benefit)}));
       const head = el("div", {className: "head"}, [names]);
       if (n.image) head.prepend(el("img", {className: "logo", src: imageSrc(n.image), alt: ""}));
       box.append(head);
-      if (n.tagline) box.append(el("div", {textContent: ko(n.tagline)}));
-      if (n.benefit) box.append(el("div", {textContent: "🎁 " + ko(n.benefit)}));
       if (n.code) box.append(el("div", {className: "code", textContent: n.code}));
     } else {
       box.append(title);

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>JIUJITSU STORY 탐색 탭 편집</title>
 <style>
@@ -29,6 +29,8 @@ dialog{border:0;border-radius:16px;padding:18px;width:min(560px,94vw);max-height
 dialog::backdrop{background:rgba(0,0,0,.35)}
 .preview{background:#f4f4f6;border-radius:12px;padding:12px;margin-top:12px}
 .preview .pv{background:#fff;border-radius:12px;padding:12px}
+.thumb{width:48px;height:48px;object-fit:cover;border-radius:9px;background:#ddd;flex:none}
+.pic{display:block;max-width:100%;max-height:200px;border-radius:10px;margin-top:8px;background:#ddd}
 .code{display:inline-block;border:1px dashed #999;border-radius:7px;padding:2px 8px;font-weight:700;margin-top:6px}
 .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(244,244,246,.94);backdrop-filter:blur(8px);padding:10px 16px 18px;border-top:1px solid #ddd}
 .bar>div{max-width:860px;margin:0 auto}
@@ -91,6 +93,10 @@ const DRAFT = "explore-draft", TOKEN = "gh-token";
 const MAX_TEXT = 160;
 let data = {version: 1, competitions: [], brands: []};
 let baseSha = null, published = "";
+// 아직 GitHub에 올리지 않은 사진: 경로 → base64
+let pending = {};
+const IMAGE_PATH = /^images\/[a-z0-9-]{1,48}\.(jpg|png)$/;
+const imageSrc = path => pending[path] ? `data:image/${path.endsWith(".png") ? "png" : "jpeg"};base64,${pending[path]}` : path;
 
 const BRAND_FIELDS = [
   {k: "name", label: "브랜드 이름", local: true, req: true},
@@ -98,7 +104,8 @@ const BRAND_FIELDS = [
   {k: "tagline", label: "한 줄 소개", local: true},
   {k: "benefit", label: "앱 사용자 혜택 (예: 10% 할인)", local: true},
   {k: "code", label: "할인 코드 (영문·숫자)", type: "code"},
-  {k: "url", label: "링크 (https://…)", type: "url"}
+  {k: "url", label: "링크 (https://…)", type: "url"},
+  {k: "image", label: "사진 · 로고 (선택)", type: "image"}
 ];
 const EVENT_FIELDS = [
   {k: "name", label: "대회 이름", local: true, req: true},
@@ -107,7 +114,8 @@ const EVENT_FIELDS = [
   {k: "organizer", label: "주최", local: true},
   {k: "note", label: "메모 (예: 접수 마감 2주 전)", local: true},
   {k: "url", label: "접수 페이지 링크 (https://…)", type: "url"},
-  {k: "sponsored", label: "광고 (돈을 받고 올린 대회)", type: "check"}
+  {k: "sponsored", label: "광고 (돈을 받고 올린 대회)", type: "check"},
+  {k: "image", label: "포스터 · 사진 (선택)", type: "image"}
 ];
 
 const $ = id => document.getElementById(id);
@@ -138,6 +146,7 @@ function validate() {
       if (f.type === "url" && v && !/^https:\/\/[^\s]+\.[^\s]+$/i.test(v)) problems.push(`${who}: 링크는 https:// 로 시작하는 주소여야 합니다.`);
       if (f.type === "date" && v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) problems.push(`${who}: 날짜 형식이 맞지 않습니다.`);
       if (f.type === "code" && v && !/^[A-Za-z0-9_-]{1,30}$/.test(v)) problems.push(`${who}: 할인 코드는 영문·숫자 30자 이내여야 합니다.`);
+      if (f.type === "image" && v && !IMAGE_PATH.test(v)) problems.push(`${who}: 사진을 다시 골라 주세요.`);
     }
   });
   check(data.brands, BRAND_FIELDS, "브랜드");
@@ -155,7 +164,9 @@ function output() {
 }
 
 function save() {
-  try { localStorage.setItem(DRAFT, JSON.stringify({data, baseSha, published})); } catch (_) {}
+  const used = new Set([...data.brands, ...data.competitions].map(x => x.image).filter(Boolean));
+  for (const k of Object.keys(pending)) if (!used.has(k)) delete pending[k];
+  try { localStorage.setItem(DRAFT, JSON.stringify({data, baseSha, published, pending})); } catch (_) {}
   render();
 }
 
@@ -170,8 +181,10 @@ function render() {
       const title = el("b", {textContent: ko(item.name) || en(item.name) || "(이름 없음)"});
       if (item.sponsored) title.append(el("span", {className: "badge", textContent: "광고"}));
       const btn = (text, fn, cls = "small") => { const b = el("button", {className: cls, textContent: text}); b.onclick = fn; return b; };
+      const kids = [el("div", {className: "t"}, [title, el("span", {textContent: sub})])];
+      if (item.image) kids.unshift(el("img", {className: "thumb", src: imageSrc(item.image), alt: ""}));
       box.append(el("div", {className: "card item"}, [
-        el("div", {className: "t"}, [title, el("span", {textContent: sub})]),
+        ...kids,
         btn("↑", () => move(list, i, -1)), btn("↓", () => move(list, i, 1)),
         btn("수정", () => openForm(kind, i)),
         btn("삭제", () => { if (confirm(`"${ko(item.name)}"을(를) 지울까요?`)) { list.splice(i, 1); save(); } }, "small danger")
@@ -220,6 +233,33 @@ function openForm(kind, index) {
       inputs[f.k] = [a, b];
       enBoxes.push(b);
       form.append(el("label", {textContent: f.label + (f.req ? " *" : "")}), el("div", {className: "two"}, [a, b]));
+    } else if (f.type === "image") {
+      let path = item[f.k] || "";
+      const pic = el("img", {className: "pic", alt: "", hidden: !path});
+      if (path) pic.src = imageSrc(path);
+      const file = el("input", {type: "file", accept: "image/*", hidden: true});
+      const pick = el("button", {type: "button", textContent: path ? "사진 바꾸기" : "사진 고르기"});
+      const drop = el("button", {type: "button", className: "danger", textContent: "사진 빼기", hidden: !path});
+      const note = el("div", {className: "hint", textContent: "브랜드·주최 측이 써도 된다고 한 사진만 올려 주세요. 사람 얼굴이 크게 나온 사진은 본인 동의가 필요합니다."});
+      pick.onclick = () => file.click();
+      drop.onclick = () => { path = ""; pic.hidden = true; drop.hidden = true; pick.textContent = "사진 고르기"; preview(); };
+      file.onchange = async () => {
+        const f0 = file.files && file.files[0];
+        file.value = "";
+        if (!f0) return;
+        pick.disabled = true; pick.textContent = "줄이는 중…";
+        try {
+          const made = await shrink(f0, kind === "brand" ? "brand" : "event");
+          pending[made.path] = made.base64;
+          path = made.path;
+          pic.src = imageSrc(path); pic.hidden = false; drop.hidden = false;
+          err.textContent = "";
+        } catch (e) { err.textContent = e.message || "이 사진은 쓸 수 없습니다."; }
+        pick.disabled = false; pick.textContent = path ? "사진 바꾸기" : "사진 고르기";
+        preview();
+      };
+      inputs[f.k] = {get value() { return path; }};
+      form.append(el("label", {textContent: f.label}), el("div", {className: "row"}, [pick, drop, file]), pic, note);
     } else if (f.type === "check") {
       const c = el("input", {type: "checkbox", checked: !!item[f.k]});
       inputs[f.k] = c;
@@ -251,6 +291,7 @@ function openForm(kind, index) {
   const preview = () => {
     const n = read(), box = pv.lastChild;
     box.replaceChildren();
+    if (n.image) box.append(el("img", {className: "pic", src: imageSrc(n.image), alt: "", style: "margin:0 0 8px"}));
     const title = el("b", {textContent: ko(n.name) || "(이름)"});
     if (n.sponsored) title.append(el("span", {className: "badge", textContent: "광고"}));
     box.append(title);
@@ -286,6 +327,52 @@ function openForm(kind, index) {
   $("dlg").showModal();
 }
 
+// 사진을 긴 쪽 1000px 이하로 줄이고 다시 그립니다(위치 정보 같은 메타데이터가 사라집니다).
+// 투명한 곳이 있으면 PNG, 없으면 JPEG. 파일 이름은 내용으로 정해서 같은 사진은 한 번만 올라갑니다.
+async function shrink(file, kind) {
+  if (!file.type.startsWith("image/")) throw new Error("사진 파일만 올릴 수 있습니다.");
+  if (file.size > 25 * 1024 * 1024) throw new Error("사진이 너무 큽니다 (25MB 이하).");
+  let bitmap;
+  try { bitmap = await createImageBitmap(file); } catch (_) { throw new Error("이 사진 형식은 읽을 수 없습니다. JPG나 PNG로 바꿔 주세요."); }
+  let side = 1000, out = null, ext = "jpg";
+  for (let tries = 0; tries < 5; tries++) {
+    const k = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
+    const w = Math.max(1, Math.round(bitmap.width * k)), h = Math.max(1, Math.round(bitmap.height * k));
+    const canvas = el("canvas", {width: w, height: h});
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    const pixels = ctx.getImageData(0, 0, w, h).data;
+    let clear = false;
+    for (let i = 3; i < pixels.length; i += 16) if (pixels[i] < 250) { clear = true; break; }
+    ext = clear ? "png" : "jpg";
+    const blob = await new Promise(r => canvas.toBlob(r, clear ? "image/png" : "image/jpeg", 0.82));
+    out = new Uint8Array(await blob.arrayBuffer());
+    if (out.length <= 400 * 1024) break;
+    side = Math.round(side * 0.75);
+  }
+  if (out.length > 1024 * 1024) throw new Error("사진을 충분히 줄이지 못했습니다. 다른 사진을 골라 주세요.");
+  const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", out))].slice(0, 8).map(b => b.toString(16).padStart(2, "0")).join("");
+  let bin = "";
+  for (let i = 0; i < out.length; i += 0x8000) bin += String.fromCharCode(...out.subarray(i, i + 0x8000));
+  return {path: `images/${kind}-${hash}.${ext}`, base64: btoa(bin)};
+}
+
+async function uploadImages() {
+  const used = new Set([...data.brands, ...data.competitions].map(x => x.image).filter(Boolean));
+  for (const path of Object.keys(pending)) {
+    if (!used.has(path)) continue;
+    const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {method: "PUT", headers: {...headers(), "Content-Type": "application/json"},
+      body: JSON.stringify({message: "탐색 탭 사진 추가", content: pending[path], branch: "main"})});
+    // 422: 같은 사진이 이미 올라가 있음
+    if (!r.ok && r.status !== 422) {
+      if (r.status === 401) throw new Error("열쇠가 틀렸거나 기한이 지났습니다. '연결 끊기' 후 새 열쇠로 연결하세요.");
+      throw new Error(`사진을 올리지 못했습니다 (${r.status}). 잠시 뒤 다시 해 보세요.`);
+    }
+    delete pending[path];
+    save();
+  }
+}
+
 function accept(obj, source, sha) {
   if (!obj || typeof obj !== "object" || !Array.isArray(obj.brands || []) || !Array.isArray(obj.competitions || [])) throw new Error("모양이 맞지 않습니다");
   data = {version: 1, brands: obj.brands || [], competitions: obj.competitions || []};
@@ -313,6 +400,7 @@ async function fetchLive() {
   const r = await fetch(API + "?ref=main", {headers: headers(), cache: "no-store"});
   if (!r.ok) throw new Error(String(r.status));
   const j = await r.json();
+  if (!j || typeof j.content !== "string") throw new Error("0");
   return {obj: JSON.parse(decode(j.content)), sha: j.sha};
 }
 
@@ -328,6 +416,7 @@ $("publish").onclick = async () => {
   btn.disabled = true; btn.textContent = "올리는 중…";
   const say = (cls, text) => $("checkMsg").replaceChildren(el("div", {className: cls, textContent: text}));
   try {
+    await uploadImages();
     const live = await fetchLive();
     if (baseSha && live.sha !== baseSha && !confirm("이 페이지를 연 뒤에 다른 곳에서 목록이 바뀌었습니다. 지금 내용으로 덮어쓸까요?")) { render(); return; }
     const r = await fetch(API, {method: "PUT", headers: {...headers(), "Content-Type": "application/json"},
@@ -392,7 +481,7 @@ $("applyRaw").onclick = () => {
 let draft = null;
 try { draft = JSON.parse(localStorage.getItem(DRAFT) || "null"); } catch (_) {}
 if (draft && draft.data && JSON.stringify({competitions: draft.data.competitions, brands: draft.data.brands}) !== draft.published) {
-  data = draft.data; baseSha = draft.baseSha; published = draft.published;
+  data = draft.data; baseSha = draft.baseSha; published = draft.published; pending = draft.pending || {};
   render();
   $("loadMsg").textContent = "지난번에 고치다 만 내용을 이어서 보여 줍니다. 버리려면 아래 '고급 → 다시 불러오기'.";
 } else {

@@ -1,17 +1,33 @@
 {
   "version": 1,
   "updated": "2026-12-15",
-  "competitions": [],
+  "competitions": [
+    {
+      "id": "item-0hro6",
+      "name": "천하제일주짓수대회",
+      "date": "2027-02-27",
+      "location": "김해실내체육관",
+      "organizer": "천하제일주짓수",
+      "url": "https://litt.ly/chjj0710",
+      "image": "images/event-754a775a0db01ad2.jpg"
+    }
+  ],
   "brands": [
     {
       "id": "item-d68xi",
       "name": "THRUMIRA 스루미라",
       "category": "주짓수 용품",
       "tagline": "STAY CORE",
-      "benefit": "테스트중입니다",
-      "code": "Bjjstory08",
       "url": "https://thrumira.com/",
       "image": "images/brand-aa67dceb86556cf2.jpg"
+    },
+    {
+      "id": "item-ksr3k",
+      "name": "스콜피온 주짓수",
+      "category": "주짓수 용품",
+      "tagline": "커스텀 전문",
+      "url": "https://m.smartstore.naver.com/scorpionbjj?NaPm=ct%3Dmxo0pwcu%7Cci%3Dcheckout%7Ctr%3Dds%7Ctrx%3Dnull%7Chk%3D8460dee8f9b264abd25ba375c6888a494325a5e7",
+      "image": "images/brand-21daed75d527164d.jpg"
     }
   ]
 }

@@ -47,7 +47,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .bcard .ad{font-size:10px;font-weight:600;color:#6B7280;border:1px solid #D1D5DB;border-radius:99px;padding:1px 6px}
 .bcard .hr{height:1px;background:#E5E7EB;margin:8px 0}
 .bcard .bot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.bcard .bot:has(.memo){flex-wrap:nowrap}
+.bcard .bot:has(.memo),.bcard .bot:has(.addsch){flex-wrap:nowrap;gap:6px}
 .chip{font-size:12px;font-weight:500;color:#2563EB;background:#EFF6FF;border-radius:8px;padding:4px 8px}
 .codebtn{margin-left:auto;font:600 12px ui-monospace,Menlo,monospace;color:#111;background:#F3F4F6;border:1px solid #E5E7EB;border-radius:8px;padding:4px 8px;white-space:nowrap}
 .preview .pv.flat{background:transparent;padding:0}
@@ -61,7 +61,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .meta .org{font-size:12px;color:#6B7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .adsm{margin-left:auto;font-size:10px;color:#6B7280;border:1px solid #D1D5DB;border-radius:4px;padding:0 5px;flex:none}
 .memo{font-size:12px;color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
-.apply{margin-left:auto;font-size:12px;font-weight:600;color:#2563EB;background:#EFF6FF;border-radius:99px;padding:4px 10px;flex:none}
+.addsch{margin-left:auto;font-size:12px;font-weight:600;color:#2563EB;background:#EFF6FF;border:1px solid rgba(37,99,235,.25);border-radius:99px;padding:4px 10px;flex:none;white-space:nowrap}
+.apply{font-size:12px;font-weight:600;color:#fff;background:#2563EB;border-radius:99px;padding:5px 10px;flex:none;white-space:nowrap}
 .picrow{display:flex;gap:12px;align-items:center}
 .picbox{width:72px;height:72px;flex:none;border-radius:12px;background:#fff;border:1px solid rgba(128,128,128,.3);object-fit:contain;padding:6px}
 .picbox.poster{object-fit:cover;padding:0}
@@ -387,12 +388,12 @@ function openForm(kind, index) {
       const thumb = n.image ? el("img", {className: "poster", src: imageSrc(n.image), alt: ""})
         : el("div", {className: "cal"}, m ? [el("span", {textContent: Number(m[2]) + "월"}), el("b", {textContent: String(Number(m[3]))})] : [el("b", {textContent: "?"})]);
       card.append(el("div", {className: "top"}, [thumb, names]));
-      if (n.note || n.url) {
-        const bot = el("div", {className: "bot"});
-        if (n.note) bot.append(el("span", {className: "memo", textContent: "ⓘ " + ko(n.note)}));
-        if (n.url) bot.append(el("span", {className: "apply", textContent: "신청하기 ↗"}));
-        card.append(el("div", {className: "hr"}), bot);
-      }
+      // 아래 줄은 늘 보입니다: 메모 · [+ 일정 추가] [신청하기 ↗]
+      const bot = el("div", {className: "bot"});
+      if (n.note) bot.append(el("span", {className: "memo", textContent: "ⓘ " + ko(n.note)}));
+      bot.append(el("span", {className: "addsch", textContent: "+ 일정 추가"}));
+      if (n.url) bot.append(el("span", {className: "apply", textContent: "신청하기 ↗"}));
+      card.append(el("div", {className: "hr"}), bot);
       box.append(card);
     }
   };

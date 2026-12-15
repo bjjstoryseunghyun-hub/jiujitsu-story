@@ -34,17 +34,22 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 #form .foot button{min-width:84px;padding:10px 16px}
 #form .foot{background:#fff}
 @media(prefers-color-scheme:dark){#form .foot{background:#1c1c1e}}
-.botrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px}
-.botrow .chip{margin:0}
-.codebar{display:flex;align-items:center;gap:5px;margin-left:auto;padding:3px 8px;font-size:13px;border:1px dashed rgba(128,128,128,.6);border-radius:9px;white-space:nowrap}
-.codebar b{font-family:ui-monospace,Menlo,monospace;letter-spacing:.5px}
-.codebar span{font-size:12px;color:#888;white-space:nowrap}
-.divider{height:1px;background:rgba(128,128,128,.25);margin:12px 0 0}
-.logo{width:52px;height:52px;object-fit:contain;padding:5px;border-radius:12px;background:#fff;flex:none;border:1px solid rgba(128,128,128,.3)}
-.head{display:flex;gap:14px;align-items:center}
-.head .names{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.head .cat{color:#888;font-size:12px}.head .tag{font-size:12px}
-.chip{align-self:flex-start;font-size:11px;font-weight:600;background:rgba(0,122,255,.14);border-radius:99px;padding:2px 7px;margin-top:2px}
+/* 앱 브랜드 카드와 같은 규격(미리보기) */
+.bcard{background:#fff;border:1px solid #E5E7EB;border-radius:16px;padding:13px;box-shadow:0 2px 6px rgba(0,0,0,.04);color:#111}
+.bcard .top{display:flex;gap:12px;align-items:flex-start}
+.logo{width:48px;height:48px;object-fit:contain;padding:5px;border-radius:12px;background:#fff;flex:none;border:.5px solid rgba(128,128,128,.35)}
+.mono{width:48px;height:48px;border-radius:12px;background:#F3F4F6;border:.5px solid #E5E7EB;flex:none;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#6B7280}
+.bcard .names{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.bcard .nm{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bcard .cat{font-size:12px;color:#6B7280}
+.bcard .tag{font-size:12px;color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bcard .side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;color:#9CA3AF;font-size:13px}
+.bcard .ad{font-size:10px;font-weight:600;color:#6B7280;border:1px solid #D1D5DB;border-radius:99px;padding:1px 6px}
+.bcard .hr{height:1px;background:#E5E7EB;margin:8px 0}
+.bcard .bot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.chip{font-size:12px;font-weight:500;color:#2563EB;background:#EFF6FF;border-radius:8px;padding:4px 8px}
+.codebtn{margin-left:auto;font:600 12px ui-monospace,Menlo,monospace;color:#111;background:#F3F4F6;border:1px solid #E5E7EB;border-radius:8px;padding:4px 8px;white-space:nowrap}
+.preview .pv.flat{background:transparent;padding:0}
 .picrow{display:flex;gap:12px;align-items:center}
 .picbox{width:72px;height:72px;flex:none;border-radius:12px;background:#fff;border:1px solid rgba(128,128,128,.3);object-fit:contain;padding:6px}
 .picbox.poster{object-fit:cover;padding:0}
@@ -319,21 +324,26 @@ function openForm(kind, index) {
     const title = el("b", {textContent: ko(n.name) || "(이름)"});
     if (n.sponsored) title.append(el("span", {className: "badge", textContent: "광고"}));
     if (kind === "brand") {
-      // 앱처럼 브랜드 사진은 이름 옆 작은 로고 자리에 보입니다.
-      const names = el("div", {className: "names"}, [title]);
+      // 앱 브랜드 카드와 같은 2단 구조
+      box.className = "pv flat";
+      const card = el("div", {className: "bcard"});
+      const name = el("div", {className: "nm", textContent: ko(n.name) || "(이름)"});
+      const names = el("div", {className: "names"}, [name]);
       if (n.category) names.append(el("div", {className: "cat", textContent: ko(n.category)}));
       if (n.tagline) names.append(el("div", {className: "tag", textContent: ko(n.tagline)}));
-      const head = el("div", {className: "head"}, [names]);
-      if (n.image) head.prepend(el("img", {className: "logo", src: imageSrc(n.image), alt: ""}));
-      box.append(head);
-      // 아래 줄: 왼쪽 혜택 뱃지, 오른쪽 끝 할인 코드
+      const first = (ko(n.name) || "?").trim().charAt(0).toUpperCase();
+      const logo = n.image ? el("img", {className: "logo", src: imageSrc(n.image), alt: ""}) : el("div", {className: "mono", textContent: first});
+      const side = el("div", {className: "side"}, [el("span", {textContent: n.url ? "↗" : ""}), el("span", {className: "ad", textContent: "광고"})]);
+      card.append(el("div", {className: "top"}, [logo, names, side]));
       if (n.benefit || n.code) {
-        const row = el("div", {className: "botrow"});
-        if (n.benefit) row.append(el("div", {className: "chip", textContent: "🎁 " + ko(n.benefit)}));
-        if (n.code) row.append(el("div", {className: "codebar"}, [el("b", {textContent: n.code}), el("span", {textContent: "⧉"})]));
-        box.append(el("div", {className: "divider"}), row);
+        const bot = el("div", {className: "bot"});
+        if (n.benefit) bot.append(el("span", {className: "chip", textContent: "🏷 " + ko(n.benefit)}));
+        if (n.code) bot.append(el("span", {className: "codebtn", textContent: n.code + " ⧉"}));
+        card.append(el("div", {className: "hr"}), bot);
       }
+      box.append(card);
     } else {
+      box.className = "pv";
       box.append(title);
       box.append(el("div", {className: "hint", textContent: [n.date, ko(n.location), ko(n.organizer)].filter(Boolean).join(" · ")}));
       if (n.note) box.append(el("div", {textContent: ko(n.note)}));

@@ -171,7 +171,7 @@ const PICK_FIELDS = [
   {k: "title", label: "상품명", req: true},
   {k: "category", label: "분류", type: "select", options: ["세탁·관리", "보호·테이핑", "피부·위생", "기타"]},
   {k: "oneLineReason", label: "한 줄 추천 이유"},
-  {k: "affiliateUrl", label: "쿠팡 파트너스 링크 (https://link.coupang.com/…)", type: "url", coupang: true},
+  {k: "affiliateUrl", label: "쿠팡 파트너스 링크 또는 HTML 코드", type: "url", coupang: true},
   {k: "isActive", label: "앱에 보이기", type: "check"},
   {k: "imageUrl", label: "상품 사진 (선택 · 비우면 분류 아이콘이 나옵니다)", type: "image", orUrl: true}
 ];
@@ -182,6 +182,28 @@ const KINDS = {
 };
 const nameOf = item => ko(item.name) || en(item.name) || item.title || "";
 const isCoupangImage = url => { try { const u = new URL(url); return u.protocol === "https:" && (u.hostname === "ads-partners.coupang.com" || u.hostname.endsWith(".coupangcdn.com")); } catch (_) { return false; } };
+// 쿠팡 파트너스가 준 HTML 코드에서 링크·사진·상품명을 꺼냅니다. 읽기만 하고 실행하거나 화면에 넣지 않습니다.
+function readCoupangCode(text) {
+  const doc = new DOMParser().parseFromString(text, "text/html");
+  const https = v => (v || "").trim().replace(/^\/\//, "https://");
+  const a = [...doc.querySelectorAll("a[href]")].find(x => isCoupang(https(x.getAttribute("href"))));
+  const img = [...doc.querySelectorAll("img[src]")].find(x => isCoupangImage(https(x.getAttribute("src"))) && x.getAttribute("width") !== "1");
+  return {link: a ? https(a.getAttribute("href")) : "", image: img ? https(img.getAttribute("src")) : "", title: img ? (img.getAttribute("alt") || "").trim().slice(0, MAX_TEXT) : ""};
+}
+// 쿠팡 파트너스 상품 화면의 주소(주소 안에 링크·사진·상품명이 들어 있음)를 읽습니다.
+function readCoupangPage(text) {
+  try {
+    const u = new URL(text.trim()), q = u.searchParams;
+    if (u.hostname !== "partners.coupangcdn.com" && u.hostname !== "ads-partners.coupang.com") return null;
+    const link = q.get("link") || q.get("linkUrl") || "", image = q.get("productImage") || "";
+    return {link: isCoupang(link) ? link : "", image: isCoupangImage(image) ? image : "", title: (q.get("productDescription") || q.get("title") || "").split(",")[0].trim().slice(0, MAX_TEXT)};
+  } catch (_) { return null; }
+}
+const coupangFrame = text => {
+  const f = new DOMParser().parseFromString(text, "text/html").querySelector("iframe[src]");
+  const v = f ? f.getAttribute("src").trim().replace(/^\/\//, "https://") : "";
+  return /^https:/.test(v) && isCoupang(v) ? v : "";
+};
 const isCoupang = url => { try { const h = new URL(url).hostname; return h === "coupang.com" || h.endsWith(".coupang.com") || h === "coupa.ng"; } catch (_) { return false; } };
 
 const $ = id => document.getElementById(id);
@@ -349,10 +371,14 @@ function openForm(kind, index) {
         pick.disabled = false; pick.textContent = path ? "사진 바꾸기" : "사진 고르기";
         preview();
       };
-      inputs[f.k] = {get value() { return path; }};
+      inputs[f.k] = {get value() { return path; }, fill(v) {
+        path = v; pic.src = imageSrc(v); pic.hidden = false; empty.hidden = true; drop.hidden = false; pick.textContent = "사진 바꾸기";
+        const link = form.querySelector(".imglink");
+        if (link) link.value = v;
+      }};
       form.append(el("label", {textContent: f.label}), el("div", {className: "picrow"}, [empty, pic, el("div", {className: "btns"}, [pick, drop]), file]), note);
       if (f.orUrl) {
-        const link = el("input", {type: "url", placeholder: "또는 쿠팡 파트너스 이미지 주소 (https://…)", value: /^https:/.test(path) ? path : ""});
+        const link = el("input", {type: "url", className: "imglink", placeholder: "또는 쿠팡 파트너스 이미지 주소 (https://…)", value: /^https:/.test(path) ? path : ""});
         link.oninput = () => {
           const v = link.value.trim();
           path = v; pic.hidden = !v; empty.hidden = !!v; drop.hidden = !v;
@@ -378,6 +404,35 @@ function openForm(kind, index) {
       if (!f.type) t.maxLength = MAX_TEXT;
       inputs[f.k] = t;
       form.append(el("label", {textContent: f.label + (f.req ? " *" : "")}), t);
+      if (f.coupang) {
+        const hint = "쿠팡 파트너스에서 만든 HTML 코드를 붙여 넣으면 사진과 상품명까지 채울 수 있습니다. 짧은 주소만 넣으면 사진은 따로 넣어야 합니다.";
+        const note = el("div", {className: "hint", textContent: hint});
+        const use = text => {
+          const frame = text.includes("<") ? coupangFrame(text) : "";
+          const got = text.includes("<") ? readCoupangCode(text) : readCoupangPage(text);
+          if (frame && !got.image) {
+            // 이 형식은 쿠팡 화면 안에 사진이 있어 이 페이지가 직접 읽을 수 없습니다.
+            t.value = "";
+            note.replaceChildren("한 단계만 더 하면 됩니다. ", el("a", {href: frame, target: "_blank", rel: "noopener noreferrer", textContent: "상품 화면 열기"}), "를 누르고, 열린 화면의 주소창 주소를 전부 복사해 이 칸에 붙여 넣어 주세요.");
+            return;
+          }
+          t.value = got.link;
+          if (got.image) inputs.imageUrl.fill(got.image);
+          if (got.title && !inputs.title.value.trim()) inputs.title.value = got.title;
+          note.textContent = got.link && got.image ? "링크와 사진을 채웠습니다. 아래 미리보기에서 사진이 맞는지 확인해 주세요."
+            : got.link ? "링크만 찾았습니다. 이 코드에는 사진이 없습니다."
+            : got.image ? "사진만 찾았습니다. 링크를 넣어 주세요."
+            : "이 코드에서는 링크와 사진을 찾지 못했습니다. 이미지가 있는 HTML 코드인지 확인해 주세요.";
+          preview();
+        };
+        t.addEventListener("paste", e => {
+          const text = e.clipboardData ? e.clipboardData.getData("text/plain") : "";
+          if (!text.includes("<") && !readCoupangPage(text)) return;
+          e.preventDefault(); use(text);
+        });
+        t.addEventListener("input", () => { if (t.value.includes("<") || readCoupangPage(t.value)) use(t.value); });
+        form.append(note);
+      }
     }
   }
   const showEnglish = () => { for (const b of enBoxes) { b.hidden = !enToggle.checked; b.parentNode.className = enToggle.checked ? "two" : ""; } };

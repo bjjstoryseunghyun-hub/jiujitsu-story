@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob: https://ads-partners.coupang.com https://*.coupangcdn.com; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>BJJ STORY 탐색 탭 편집</title>
 <style>
@@ -18,7 +18,7 @@ button:disabled{opacity:.45;cursor:default}
 button.primary{background:#111;color:#fff}button.danger{background:#fde8e8;color:#b00020}
 button.small{padding:4px 9px;font-size:13px}button.big{width:100%;padding:14px;font-size:17px;font-weight:700}
 label{display:block;font-size:13px;color:#444;margin:10px 0 3px}
-input[type=text],input[type=url],input[type=date],input[type=password],textarea{display:block;width:100%;max-width:100%;min-width:0;-webkit-appearance:none;appearance:none;min-height:40px;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #ccc;border-radius:9px;background:#fff}
+input[type=text],input[type=url],input[type=date],input[type=password],select,textarea{display:block;width:100%;max-width:100%;min-width:0;-webkit-appearance:none;appearance:none;min-height:40px;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #ccc;border-radius:9px;background:#fff}
 textarea{min-height:120px;font:12px/1.4 ui-monospace,Menlo,monospace}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .err{color:#b00020;font-size:13px;margin-top:8px;white-space:pre-line}
@@ -76,10 +76,10 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(244,244,246,.94);backdrop-filter:blur(8px);padding:10px 16px 18px;border-top:1px solid #ddd}
 .bar>div{max-width:860px;margin:0 auto}
 @media(max-width:560px){.item{flex-wrap:wrap}.item .t{flex-basis:100%}}
-@media(prefers-color-scheme:dark){body{background:#111;color:#eee}.card,.preview .pv,dialog{background:#1c1c1e;color:#eee}.preview{background:#000}input,textarea{background:#2c2c2e!important;color:#eee;border-color:#444!important}button{background:#333;color:#eee}button.primary{background:#fff;color:#111}.hint,.item .t span{color:#aaa}label{color:#bbb}.bar{background:rgba(17,17,17,.94);border-color:#333}.dirty{background:#3a3000}}
+@media(prefers-color-scheme:dark){body{background:#111;color:#eee}.card,.preview .pv,dialog{background:#1c1c1e;color:#eee}.preview{background:#000}input,select,textarea{background:#2c2c2e!important;color:#eee;border-color:#444!important}button{background:#333;color:#eee}button.primary{background:#fff;color:#111}.hint,.item .t span{color:#aaa}label{color:#bbb}.bar{background:rgba(17,17,17,.94);border-color:#333}.dirty{background:#3a3000}}
 </style></head><body>
 <h1>탐색 탭 편집</h1>
-<p class="hint">제휴 브랜드와 대회 일정을 고치고 아래 "올리기"를 누르면 끝입니다. 앱에는 1~2분 뒤부터 보입니다. 이미 탐색 탭을 열어 둔 사람은 화면을 아래로 당기면 바로 바뀝니다.</p>
+<p class="hint">제휴 브랜드, 대회 일정, 추천템을 고치고 아래 "올리기"를 누르면 끝입니다. 앱에는 1~2분 뒤부터 보입니다. 이미 탐색 탭을 열어 둔 사람은 화면을 아래로 당기면 바로 바뀝니다.</p>
 
 <div class="card" id="setup">
 <b>처음 한 번만: GitHub 연결</b>
@@ -109,6 +109,11 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <div id="events"></div>
 <button id="addEvent">+ 대회 추가</button>
 
+<h2>BJJ STORY 추천템 <span class="hint" id="pickCount"></span></h2>
+<p class="hint">쿠팡 파트너스에서 만든 링크를 붙여 넣고 "앱에 보이기"를 켜면 나옵니다. 수수료 안내 문구는 앱이 목록 위에 자동으로 붙입니다. 앱을 한국어로 쓰는 사람에게만 보입니다.</p>
+<div id="picks"></div>
+<button id="addPick">+ 추천템 추가</button>
+
 <details style="margin-top:28px"><summary class="hint">고급: 다시 불러오기 · 직접 복사/붙여넣기</summary>
 <div class="card">
 <div class="row"><button id="loadLive">공개된 목록 다시 불러오기 (고친 내용 버림)</button><button id="copy">목록 복사</button></div>
@@ -132,7 +137,10 @@ const PATH = "explore.json";
 const API = `https://api.github.com/repos/${REPO}/contents/${PATH}`;
 const DRAFT = "explore-draft", TOKEN = "gh-token";
 const MAX_TEXT = 160;
-let data = {version: 1, competitions: [], brands: []};
+// 추천템 칸이 없던 예전 목록을 열면 처음에 채워 두는 자리(모두 꺼짐).
+const PICK_SEED = [{"id": "gi-odor-detergent", "category": "세탁·관리", "title": "모락셀라(쉰내) 제거 세제", "oneLineReason": "땀에 젖은 도복을 빨아도 쉰내가 남을 때 씁니다.", "affiliateUrl": "", "isActive": false}, {"id": "finger-tape", "category": "보호·테이핑", "title": "주짓수 손가락 스포츠 테이프", "oneLineReason": "그립 싸움이 많은 날 손가락 마디에 감습니다.", "affiliateUrl": "", "isActive": false}, {"id": "body-wash", "category": "피부·위생", "title": "항균 바디워시 / 클렌저", "oneLineReason": "매트에서 내려와 바로 씻을 때 씁니다.", "affiliateUrl": "", "isActive": false}, {"id": "mouthguard", "category": "보호·테이핑", "title": "마우스피스", "oneLineReason": "스파링 중 입 주변이 부딪힐 때를 대비합니다.", "affiliateUrl": "", "isActive": false}];
+const withPicks = d => ({version: 1, competitions: d.competitions || [], brands: d.brands || [], recommendations: d.recommendations || structuredClone(PICK_SEED)});
+let data = {version: 1, competitions: [], brands: [], recommendations: []};
 let baseSha = null, published = "";
 // 아직 GitHub에 올리지 않은 사진: 경로 → base64
 let pending = {};
@@ -158,6 +166,23 @@ const EVENT_FIELDS = [
   {k: "sponsored", label: "광고 (돈을 받고 올린 대회)", type: "check"},
   {k: "image", label: "포스터 · 사진 (선택)", type: "image"}
 ];
+
+const PICK_FIELDS = [
+  {k: "title", label: "상품명", req: true},
+  {k: "category", label: "분류", type: "select", options: ["세탁·관리", "보호·테이핑", "피부·위생", "기타"]},
+  {k: "oneLineReason", label: "한 줄 추천 이유"},
+  {k: "affiliateUrl", label: "쿠팡 파트너스 링크 (https://link.coupang.com/…)", type: "url", coupang: true},
+  {k: "isActive", label: "앱에 보이기", type: "check"},
+  {k: "imageUrl", label: "상품 사진 (선택 · 비우면 분류 아이콘이 나옵니다)", type: "image", orUrl: true}
+];
+const KINDS = {
+  brand: {key: "brands", fields: BRAND_FIELDS, title: "제휴 브랜드"},
+  event: {key: "competitions", fields: EVENT_FIELDS, title: "대회"},
+  pick: {key: "recommendations", fields: PICK_FIELDS, title: "추천템"}
+};
+const nameOf = item => ko(item.name) || en(item.name) || item.title || "";
+const isCoupangImage = url => { try { const u = new URL(url); return u.protocol === "https:" && (u.hostname === "ads-partners.coupang.com" || u.hostname.endsWith(".coupangcdn.com")); } catch (_) { return false; } };
+const isCoupang = url => { try { const h = new URL(url).hostname; return h === "coupang.com" || h.endsWith(".coupang.com") || h === "coupa.ng"; } catch (_) { return false; } };
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, kids = []) => { const e = document.createElement(tag); Object.assign(e, props); for (const k of kids) e.append(k); return e; };
@@ -187,33 +212,38 @@ function slug(text) {
 function validate() {
   const problems = [];
   const check = (list, fields, what) => list.forEach((item, i) => {
-    const who = `${what} ${i + 1}번 (${ko(item.name) || "이름 없음"})`;
+    const who = `${what} ${i + 1}번 (${nameOf(item) || "이름 없음"})`;
     for (const f of fields) {
       const v = item[f.k];
       if (f.req && !(f.local ? ko(v) || en(v) : v)) problems.push(`${who}: ${f.label} 칸이 비어 있습니다.`);
       if (f.local && v) for (const t of [ko(v), en(v)]) if (t.length > MAX_TEXT) problems.push(`${who}: ${f.label}이(가) ${MAX_TEXT}자를 넘습니다.`);
       if (f.type === "url" && v && !/^https:\/\/[^\s]+\.[^\s]+$/i.test(v)) problems.push(`${who}: 링크는 https:// 로 시작하는 주소여야 합니다.`);
+      if (f.coupang && v && !isCoupang(v)) problems.push(`${who}: 쿠팡 링크만 넣을 수 있습니다. 수수료 안내 문구가 쿠팡 파트너스용이라서입니다.`);
+      if (f.coupang && !v && item.isActive) problems.push(`${who}: 링크가 있어야 앱에 보일 수 있습니다.`);
       if (f.type === "date" && v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) problems.push(`${who}: 날짜 형식이 맞지 않습니다.`);
       if (f.type === "code" && v && !/^[A-Za-z0-9_-]{1,30}$/.test(v)) problems.push(`${who}: 할인 코드는 영문·숫자 30자 이내여야 합니다.`);
-      if (f.type === "image" && v && !IMAGE_PATH.test(v)) problems.push(`${who}: 사진을 다시 골라 주세요.`);
+      if (f.type === "image" && v && !IMAGE_PATH.test(v) && !(f.orUrl && isCoupangImage(v))) problems.push(`${who}: ${f.orUrl ? "사진을 다시 고르거나, 쿠팡 파트너스가 준 이미지 주소를 넣어 주세요." : "사진을 다시 골라 주세요."}`);
     }
   });
   check(data.brands, BRAND_FIELDS, "브랜드");
   check(data.competitions, EVENT_FIELDS, "대회");
+  check(data.recommendations, PICK_FIELDS, "추천템");
+  if (data.recommendations.filter(x => x.isActive).length > 20) problems.push("추천템은 20개까지만 앱에 보입니다.");
   if (data.brands.length > 60) problems.push("브랜드는 60개까지만 앱에 보입니다.");
   if (data.competitions.length > 60) problems.push("대회는 60개까지만 앱에 보입니다.");
   return problems;
 }
 
-const body = () => JSON.stringify({competitions: data.competitions, brands: data.brands});
+const shape = d => JSON.stringify({competitions: d.competitions, brands: d.brands, recommendations: d.recommendations});
+const body = () => shape(data);
 function output() {
   const d = new Date(), pad = n => String(n).padStart(2, "0");
-  const out = {version: 1, updated: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, competitions: data.competitions, brands: data.brands};
+  const out = {version: 1, updated: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, competitions: data.competitions, brands: data.brands, recommendations: data.recommendations};
   return JSON.stringify(out, null, 2) + "\n";
 }
 
 function save() {
-  const used = new Set([...data.brands, ...data.competitions].map(x => x.image).filter(Boolean));
+  const used = new Set([...data.brands, ...data.competitions, ...data.recommendations].map(x => x.image || x.imageUrl).filter(Boolean));
   for (const k of Object.keys(pending)) if (!used.has(k)) delete pending[k];
   try { localStorage.setItem(DRAFT, JSON.stringify({data, baseSha, published, pending})); } catch (_) {}
   render();
@@ -226,22 +256,32 @@ function render() {
     list.forEach((item, i) => {
       const sub = kind === "brand"
         ? [ko(item.category), ko(item.benefit), item.code].filter(Boolean).join(" · ")
+        : kind === "pick" ? [item.category, item.affiliateUrl ? "링크 있음" : "링크 없음"].filter(Boolean).join(" · ")
         : [item.date, ko(item.location)].filter(Boolean).join(" · ");
-      const title = el("b", {textContent: ko(item.name) || en(item.name) || "(이름 없음)"});
+      const title = el("b", {textContent: nameOf(item) || "(이름 없음)"});
+      if (kind === "pick") title.append(el("span", {className: "badge", textContent: item.isActive ? "보임" : "숨김"}));
       if (item.sponsored) title.append(el("span", {className: "badge", textContent: "광고"}));
       const btn = (text, fn, cls = "small") => { const b = el("button", {className: cls, textContent: text}); b.onclick = fn; return b; };
       const kids = [el("div", {className: "t"}, [title, el("span", {textContent: sub})])];
-      if (item.image) kids.unshift(el("img", {className: "thumb", src: imageSrc(item.image), alt: "", style: kind === "brand" ? "object-fit:contain;padding:4px;background:#fff" : ""}));
+      const photo = item.image || item.imageUrl;
+      if (photo) kids.unshift(el("img", {className: "thumb", src: imageSrc(photo), alt: "", style: kind !== "event" ? "object-fit:contain;padding:4px;background:#fff" : ""}));
+      // 추천템은 목록에서 바로 켜고 끕니다. 링크가 없으면 먼저 넣도록 수정 창을 엽니다.
+      const toggle = kind === "pick" ? [btn(item.isActive ? "숨기기" : "보이기", () => {
+        if (!item.isActive && !item.affiliateUrl) { openForm(kind, i); return; }
+        list[i] = {...item, isActive: !item.isActive}; save();
+      })] : [];
       box.append(el("div", {className: "card item"}, [
-        ...kids,
+        ...kids, ...toggle,
         btn("↑", () => move(list, i, -1)), btn("↓", () => move(list, i, 1)),
         btn("수정", () => openForm(kind, i)),
-        btn("삭제", () => { if (confirm(`"${ko(item.name)}"을(를) 지울까요?`)) { list.splice(i, 1); save(); } }, "small danger")
+        btn("삭제", () => { if (confirm(`"${nameOf(item)}"을(를) 지울까요?`)) { list.splice(i, 1); save(); } }, "small danger")
       ]));
     });
   };
   draw($("brands"), data.brands, "brand");
   draw($("events"), data.competitions, "event");
+  draw($("picks"), data.recommendations, "pick");
+  $("pickCount").textContent = `${data.recommendations.length}개 중 ${data.recommendations.filter(x => x.isActive).length}개 보임`;
   $("brandCount").textContent = `${data.brands.length}개`;
   $("eventCount").textContent = `${data.competitions.length}개`;
   $("raw").value = output();
@@ -267,12 +307,12 @@ function move(list, i, d) {
 }
 
 function openForm(kind, index) {
-  const list = kind === "brand" ? data.brands : data.competitions;
-  const fields = kind === "brand" ? BRAND_FIELDS : EVENT_FIELDS;
+  const {key, fields, title: kindTitle} = KINDS[kind];
+  const list = data[key];
   const item = index == null ? {} : list[index];
   const form = el("div", {className: "scroll"});
   $("form").replaceChildren(form);
-  form.append(el("h2", {textContent: (index == null ? "추가: " : "수정: ") + (kind === "brand" ? "제휴 브랜드" : "대회"), style: "margin-top:0"}));
+  form.append(el("h2", {textContent: (index == null ? "추가: " : "수정: ") + kindTitle, style: "margin-top:0"}));
   const inputs = {}, enBoxes = [];
   const hasEnglish = fields.some(f => f.local && en(item[f.k]));
   const enToggle = el("input", {type: "checkbox", checked: hasEnglish});
@@ -286,12 +326,12 @@ function openForm(kind, index) {
     } else if (f.type === "image") {
       let path = item[f.k] || "";
       const empty = el("div", {className: "picbox empty", hidden: !!path});
-      const pic = el("img", {className: "picbox" + (kind === "brand" ? "" : " poster"), alt: "", hidden: !path});
+      const pic = el("img", {className: "picbox" + (kind === "event" ? " poster" : ""), alt: "", hidden: !path});
       if (path) pic.src = imageSrc(path);
       const file = el("input", {type: "file", accept: "image/*", hidden: true});
       const pick = el("button", {type: "button", textContent: path ? "사진 바꾸기" : "사진 고르기"});
       const drop = el("button", {type: "button", className: "danger", textContent: "사진 빼기", hidden: !path});
-      const note = el("div", {className: "hint", textContent: "브랜드·주최 측이 써도 된다고 한 사진만 올려 주세요. 사람 얼굴이 크게 나온 사진은 본인 동의가 필요합니다."});
+      const note = el("div", {className: "hint", textContent: kind === "pick" ? "직접 찍은 사진이나 쿠팡 파트너스가 공식으로 준 이미지 주소만 쓰세요. 쿠팡 화면을 캡처하거나 고친 사진, 쿠팡·로켓 로고는 넣지 마세요." : "브랜드·주최 측이 써도 된다고 한 사진만 올려 주세요. 사람 얼굴이 크게 나온 사진은 본인 동의가 필요합니다."});
       pick.onclick = () => file.click();
       drop.onclick = () => { path = ""; pic.hidden = true; empty.hidden = false; drop.hidden = true; pick.textContent = "사진 고르기"; preview(); };
       file.onchange = async () => {
@@ -300,7 +340,7 @@ function openForm(kind, index) {
         if (!f0) return;
         pick.disabled = true; pick.textContent = "줄이는 중…";
         try {
-          const made = await shrink(f0, kind === "brand" ? "brand" : "event");
+          const made = await shrink(f0, kind);
           pending[made.path] = made.base64;
           path = made.path;
           pic.src = imageSrc(path); pic.hidden = false; empty.hidden = true; drop.hidden = false;
@@ -311,6 +351,22 @@ function openForm(kind, index) {
       };
       inputs[f.k] = {get value() { return path; }};
       form.append(el("label", {textContent: f.label}), el("div", {className: "picrow"}, [empty, pic, el("div", {className: "btns"}, [pick, drop]), file]), note);
+      if (f.orUrl) {
+        const link = el("input", {type: "url", placeholder: "또는 쿠팡 파트너스 이미지 주소 (https://…)", value: /^https:/.test(path) ? path : ""});
+        link.oninput = () => {
+          const v = link.value.trim();
+          path = v; pic.hidden = !v; empty.hidden = !!v; drop.hidden = !v;
+          if (isCoupangImage(v)) pic.src = v; else pic.removeAttribute("src");
+        };
+        drop.addEventListener("click", () => { link.value = ""; });
+        file.addEventListener("change", () => { link.value = ""; });
+        form.append(link);
+      }
+    } else if (f.type === "select") {
+      const s = el("select", {}, f.options.map(o => el("option", {value: o, textContent: o})));
+      s.value = item[f.k] || f.options[0];
+      inputs[f.k] = s;
+      form.append(el("label", {textContent: f.label}), s);
     } else if (f.type === "check") {
       const c = el("input", {type: "checkbox", checked: !!item[f.k]});
       inputs[f.k] = c;
@@ -319,17 +375,18 @@ function openForm(kind, index) {
       const t = el("input", {type: f.type === "date" ? "date" : f.type === "url" ? "url" : "text", value: item[f.k] || ""});
       if (f.type === "url") t.placeholder = "https://";
       if (f.type === "code") t.maxLength = 30;
+      if (!f.type) t.maxLength = MAX_TEXT;
       inputs[f.k] = t;
       form.append(el("label", {textContent: f.label + (f.req ? " *" : "")}), t);
     }
   }
   const showEnglish = () => { for (const b of enBoxes) { b.hidden = !enToggle.checked; b.parentNode.className = enToggle.checked ? "two" : ""; } };
   enToggle.onchange = showEnglish;
-  form.append(el("label", {}, [enToggle, " 영어로도 쓰기 (해외 사용자에게 보일 글)"]));
+  if (enBoxes.length) form.append(el("label", {}, [enToggle, " 영어로도 쓰기 (해외 사용자에게 보일 글)"]));
   const err = el("div", {className: "err"});
   const pv = el("div", {className: "preview"}, [el("div", {className: "hint", textContent: "앱에서 보이는 모습(대략)"}), el("div", {className: "pv"})]);
   const read = () => {
-    const next = {id: item.id || slug(inputs.name[1].value || inputs.name[0].value)};
+    const next = {id: item.id || slug(inputs.name ? inputs.name[1].value || inputs.name[0].value : "pick")};
     for (const f of fields) {
       let v;
       if (f.local) v = localValue(inputs[f.k][0].value, enToggle.checked ? inputs[f.k][1].value : "");
@@ -343,9 +400,14 @@ function openForm(kind, index) {
   const preview = () => {
     const n = read(), box = pv.lastChild;
     box.replaceChildren();
-    const title = el("b", {textContent: ko(n.name) || "(이름)"});
-    if (n.sponsored) title.append(el("span", {className: "badge", textContent: "광고"}));
-    if (kind === "brand") {
+    if (kind === "pick") {
+      // 앱 추천템 카드와 같은 구조: 안내 문구 아래 [분류 / 상품명 / 이유 … ↗]
+      box.className = "pv flat";
+      const names = el("div", {className: "names"}, [el("div", {}, [el("span", {className: "chip", textContent: n.category})]), el("div", {className: "nm", textContent: n.title || "(상품명)"})]);
+      if (n.oneLineReason) names.append(el("div", {className: "tag", textContent: n.oneLineReason}));
+      box.append(el("div", {className: "hint", style: "margin:0 0 8px", textContent: "이 추천 링크는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."}),
+        el("div", {className: "bcard"}, [el("div", {className: "top"}, [n.imageUrl && (IMAGE_PATH.test(n.imageUrl) || isCoupangImage(n.imageUrl)) ? el("img", {className: "logo", src: imageSrc(n.imageUrl), alt: ""}) : el("div", {className: "mono", style: "font-size:11px", textContent: "아이콘"}), names, el("div", {className: "side"}, [el("span", {textContent: "↗"})])])]));
+    } else if (kind === "brand") {
       // 앱 브랜드 카드와 같은 2단 구조
       box.className = "pv flat";
       const card = el("div", {className: "bcard"});
@@ -404,11 +466,11 @@ function openForm(kind, index) {
   ok.onclick = () => {
     const n = read();
     const old = data;
-    const copy = {...data, brands: [...data.brands], competitions: [...data.competitions]};
-    const target = kind === "brand" ? copy.brands : copy.competitions;
+    const copy = {...data, [key]: [...data[key]]};
+    const target = copy[key];
     if (index == null) target.push(n); else target[index] = n;
     data = copy;
-    const mine = validate().filter(p => p.includes(`(${ko(n.name) || "이름 없음"})`));
+    const mine = validate().filter(p => p.includes(`(${nameOf(n) || "이름 없음"})`));
     if (mine.length) { data = old; err.textContent = mine.join("\n"); return; }
     $("dlg").close();
     save();
@@ -452,7 +514,7 @@ async function shrink(file, kind) {
 }
 
 async function uploadImages() {
-  const used = new Set([...data.brands, ...data.competitions].map(x => x.image).filter(Boolean));
+  const used = new Set([...data.brands, ...data.competitions, ...data.recommendations].map(x => x.image || x.imageUrl).filter(Boolean));
   for (const path of Object.keys(pending)) {
     if (!used.has(path)) continue;
     const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {method: "PUT", headers: {...headers(), "Content-Type": "application/json"},
@@ -468,11 +530,11 @@ async function uploadImages() {
 }
 
 function accept(obj, source, sha) {
-  if (!obj || typeof obj !== "object" || !Array.isArray(obj.brands || []) || !Array.isArray(obj.competitions || [])) throw new Error("모양이 맞지 않습니다");
-  data = {version: 1, brands: obj.brands || [], competitions: obj.competitions || []};
+  if (!obj || typeof obj !== "object" || !Array.isArray(obj.brands || []) || !Array.isArray(obj.competitions || []) || !Array.isArray(obj.recommendations || [])) throw new Error("모양이 맞지 않습니다");
+  data = withPicks(obj);
   if (sha !== undefined) { baseSha = sha; published = body(); }
   save();
-  $("loadMsg").textContent = `${source}: 브랜드 ${data.brands.length}개, 대회 ${data.competitions.length}개`;
+  $("loadMsg").textContent = `${source}: 브랜드 ${data.brands.length}개, 대회 ${data.competitions.length}개, 추천템 ${data.recommendations.length}개`;
 }
 
 function decode(b64) {
@@ -526,7 +588,7 @@ $("publish").onclick = async () => {
     baseSha = j.content && j.content.sha || null;
     published = body();
     save();
-    $("loadMsg").textContent = `지금 공개된 목록: 브랜드 ${data.brands.length}개, 대회 ${data.competitions.length}개`;
+    $("loadMsg").textContent = `지금 공개된 목록: 브랜드 ${data.brands.length}개, 대회 ${data.competitions.length}개, 추천템 ${data.recommendations.length}개`;
     say("ok", "올렸습니다! 앱에는 1~2분 뒤부터 보입니다. 이미 탐색 탭을 열어 둔 사람은 화면을 아래로 당기면 바로 바뀝니다.");
   } catch (e) {
     render();
@@ -562,6 +624,7 @@ $("forget").onclick = () => {
 $("loadLive").onclick = () => { if (body() === published || confirm("올리지 않은 변경을 버리고 다시 불러올까요?")) loadLive(); };
 $("addBrand").onclick = () => openForm("brand", null);
 $("addEvent").onclick = () => openForm("event", null);
+$("addPick").onclick = () => openForm("pick", null);
 $("copy").onclick = async () => {
   try { await navigator.clipboard.writeText(output()); $("copyMsg").textContent = "복사했습니다."; }
   catch (e) { $("raw").select(); $("copyMsg").textContent = "자동 복사가 안 됩니다. 아래 칸에서 직접 복사하세요."; }
@@ -574,7 +637,12 @@ $("applyRaw").onclick = () => {
 // 올리지 않은 변경이 있으면 이어서 고치고, 없으면 공개된 목록을 새로 불러옵니다.
 let draft = null;
 try { draft = JSON.parse(localStorage.getItem(DRAFT) || "null"); } catch (_) {}
-if (draft && draft.data && JSON.stringify({competitions: draft.data.competitions, brands: draft.data.brands}) !== draft.published) {
+// 추천템 칸이 생기기 전에 저장된 초안도 이어서 쓸 수 있게 같은 모양으로 맞춥니다.
+if (draft && draft.data) {
+  draft.data = withPicks(draft.data);
+  try { if (draft.published) draft.published = shape(withPicks(JSON.parse(draft.published))); } catch (_) {}
+}
+if (draft && draft.data && shape(draft.data) !== draft.published) {
   data = draft.data; baseSha = draft.baseSha; published = draft.published; pending = draft.pending || {};
   render();
   $("loadMsg").textContent = "지난번에 고치다 만 내용을 이어서 보여 줍니다. 버리려면 아래 '고급 → 다시 불러오기'.";

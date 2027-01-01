@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-22",
+  "updated": "2027-01-01",
   "competitions": [
     {
       "id": "item-0hro6",
@@ -38,6 +38,44 @@
       "code": "BJJSTORY",
       "url": "https://sites.google.com/view/tatamistitch",
       "image": "images/brand-3864bde06a10cd0b.jpg"
+    }
+  ],
+  "recommendations": [
+    {
+      "id": "gi-odor-detergent",
+      "category": "세탁·관리",
+      "title": "피지 모락셀라 냄새제거 세탁세제 코튼향",
+      "oneLineReason": "땀에 젖은 도복을 빨아도 쉰내가 남을 때 씁니다.",
+      "affiliateUrl": "https://link.coupang.com/a/jXfvRpnlme",
+      "imageUrl": "",
+      "isActive": true
+    },
+    {
+      "id": "finger-tape",
+      "category": "보호·테이핑",
+      "title": "샤카 주짓수 클라이밍 C테이프 세트",
+      "oneLineReason": "그립 싸움이 많은 날 손가락 마디에 감습니다.",
+      "affiliateUrl": "https://link.coupang.com/a/jXfxuuwpZA",
+      "imageUrl": "",
+      "isActive": true
+    },
+    {
+      "id": "body-wash",
+      "category": "피부·위생",
+      "title": "항균 바디워시 / 클렌저",
+      "oneLineReason": "매트에서 내려와 바로 씻을 때 씁니다.",
+      "affiliateUrl": "",
+      "imageUrl": "",
+      "isActive": false
+    },
+    {
+      "id": "mouthguard",
+      "category": "보호·테이핑",
+      "title": "마우스피스",
+      "oneLineReason": "스파링 중 입 주변이 부딪힐 때를 대비합니다.",
+      "affiliateUrl": "",
+      "imageUrl": "",
+      "isActive": false
     }
   ]
 }

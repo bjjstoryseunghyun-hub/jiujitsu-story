@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2027-01-01",
+  "updated": "2027-01-02",
   "competitions": [
     {
       "id": "item-0hro6",
@@ -60,67 +60,13 @@
       "isActive": true
     },
     {
-      "id": "body-wash",
-      "category": "피부·위생",
-      "title": "항균 바디워시 / 클렌저",
-      "oneLineReason": "매트에서 내려와 바로 씻을 때 씁니다.",
-      "affiliateUrl": "",
-      "imageUrl": "",
-      "isActive": false
-    },
-    {
-      "id": "mouthguard",
-      "category": "보호·테이핑",
-      "title": "마우스피스",
-      "oneLineReason": "스파링 중 입 주변이 부딪힐 때를 대비합니다.",
-      "affiliateUrl": "",
-      "imageUrl": "",
-      "isActive": false
-    },
-    {
-      "id": "rash-guard",
-      "category": "도복·의류",
-      "title": "래시가드",
-      "oneLineReason": "노기 수업 때 입거나 도복 안에 받쳐 입습니다.",
-      "affiliateUrl": "",
-      "imageUrl": "",
-      "isActive": false
-    },
-    {
-      "id": "grip-trainer",
-      "category": "운동용품",
-      "title": "그립 트레이너",
-      "oneLineReason": "도복 깃을 오래 잡는 연습을 할 때 씁니다.",
-      "affiliateUrl": "",
-      "imageUrl": "",
-      "isActive": false
-    },
-    {
-      "id": "foam-roller",
-      "category": "회복·마사지",
-      "title": "폼롤러",
-      "oneLineReason": "운동 뒤 등과 허벅지를 풀 때 씁니다.",
-      "affiliateUrl": "",
-      "imageUrl": "",
-      "isActive": false
-    },
-    {
-      "id": "electrolyte",
-      "category": "영양·간식",
-      "title": "이온음료 분말",
-      "oneLineReason": "땀을 많이 흘린 날 물에 타 마십니다.",
-      "affiliateUrl": "",
-      "imageUrl": "",
-      "isActive": false
-    },
-    {
-      "id": "gi-bag",
-      "category": "가방·수납",
-      "title": "도복 가방",
-      "oneLineReason": "젖은 도복을 다른 짐과 나눠 담습니다.",
-      "affiliateUrl": "",
-      "imageUrl": "",
-      "isActive": false
+      "id": "pick-27dva",
+      "title": "Let's 주짓수",
+      "category": "기타",
+      "oneLineReason": "주짓수 입문자를 위한 친절한 가이드!",
+      "affiliateUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF3038815&pageKey=7708670143&itemId=20658016262&traceid=V0-201-dcd19107f69eb20b",
+      "isActive": true,
+      "imageUrl": "https://t1c.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/2024/01/08/15/4/1cdc5e38-6afd-4fcb-adbc-cda27107fd0b.jpg"
     }
   ]
 }

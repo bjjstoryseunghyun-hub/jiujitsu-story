@@ -65,7 +65,8 @@
       "category": "기타",
       "oneLineReason": "주짓수 입문자를 위한 친절한 가이드!",
       "affiliateUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF3038815&pageKey=9373945395&itemId=27823828242&traceid=V0-201-072ec60e3703312e",
-      "imageUrl": "https://thumbnail13.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/1071/8259b06546e24ad900b12d203ff0b3ee7da19c97ab490d85a4b87aaaa3d3.png"
+      "imageUrl": "https://thumbnail13.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/1071/8259b06546e24ad900b12d203ff0b3ee7da19c97ab490d85a4b87aaaa3d3.png",
+      "isActive": true
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2027-01-01",
+  "updated": "2027-01-02",
   "competitions": [
     {
       "id": "item-0hro6",
@@ -60,22 +60,12 @@
       "isActive": true
     },
     {
-      "id": "body-wash",
-      "category": "피부·위생",
-      "title": "항균 바디워시 / 클렌저",
-      "oneLineReason": "매트에서 내려와 바로 씻을 때 씁니다.",
-      "affiliateUrl": "",
-      "imageUrl": "",
-      "isActive": false
-    },
-    {
-      "id": "mouthguard",
-      "category": "보호·테이핑",
-      "title": "마우스피스",
-      "oneLineReason": "스파링 중 입 주변이 부딪힐 때를 대비합니다.",
-      "affiliateUrl": "",
-      "imageUrl": "",
-      "isActive": false
+      "id": "pick-27dva",
+      "title": "주짓수 입문 가이드",
+      "category": "기타",
+      "oneLineReason": "주짓수 입문자를 위한 친절한 가이드!",
+      "affiliateUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF3038815&pageKey=9373945395&itemId=27823828242&traceid=V0-201-072ec60e3703312e",
+      "imageUrl": "https://thumbnail13.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/1071/8259b06546e24ad900b12d203ff0b3ee7da19c97ab490d85a4b87aaaa3d3.png"
     }
   ]
 }

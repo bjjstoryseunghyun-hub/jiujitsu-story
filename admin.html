@@ -169,7 +169,7 @@ const EVENT_FIELDS = [
 
 const PICK_FIELDS = [
   {k: "title", label: "상품명", req: true},
-  {k: "category", label: "분류", type: "select", options: ["세탁·관리", "보호·테이핑", "피부·위생", "기타"]},
+  {k: "category", label: "분류 (직접 입력, 12자까지 · 비우면 기타)", max: 12, suggest: ["도복·의류", "보호·테이핑", "운동용품", "세탁·관리", "피부·위생", "회복·마사지", "영양·간식", "가방·수납"]},
   {k: "oneLineReason", label: "한 줄 추천 이유"},
   {k: "affiliateUrl", label: "쿠팡 파트너스 링크 또는 HTML 코드", type: "url", coupang: true},
   {k: "isActive", label: "앱에 보이기", type: "check"},
@@ -239,6 +239,7 @@ function validate() {
       const v = item[f.k];
       if (f.req && !(f.local ? ko(v) || en(v) : v)) problems.push(`${who}: ${f.label} 칸이 비어 있습니다.`);
       if (f.local && v) for (const t of [ko(v), en(v)]) if (t.length > MAX_TEXT) problems.push(`${who}: ${f.label}이(가) ${MAX_TEXT}자를 넘습니다.`);
+      if (f.max && v && v.length > f.max) problems.push(`${who}: 분류는 ${f.max}자까지 쓸 수 있습니다.`);
       if (f.type === "url" && v && !/^https:\/\/[^\s]+\.[^\s]+$/i.test(v)) problems.push(`${who}: 링크는 https:// 로 시작하는 주소여야 합니다.`);
       if (f.coupang && v && !isCoupang(v)) problems.push(`${who}: 쿠팡 링크만 넣을 수 있습니다. 수수료 안내 문구가 쿠팡 파트너스용이라서입니다.`);
       if (f.coupang && !v && item.isActive) problems.push(`${who}: 링크가 있어야 앱에 보일 수 있습니다.`);
@@ -388,11 +389,6 @@ function openForm(kind, index) {
         file.addEventListener("change", () => { link.value = ""; });
         form.append(link);
       }
-    } else if (f.type === "select") {
-      const s = el("select", {}, f.options.map(o => el("option", {value: o, textContent: o})));
-      s.value = item[f.k] || f.options[0];
-      inputs[f.k] = s;
-      form.append(el("label", {textContent: f.label}), s);
     } else if (f.type === "check") {
       const c = el("input", {type: "checkbox", checked: !!item[f.k]});
       inputs[f.k] = c;
@@ -401,9 +397,17 @@ function openForm(kind, index) {
       const t = el("input", {type: f.type === "date" ? "date" : f.type === "url" ? "url" : "text", value: item[f.k] || ""});
       if (f.type === "url") t.placeholder = "https://";
       if (f.type === "code") t.maxLength = 30;
-      if (!f.type) t.maxLength = MAX_TEXT;
+      if (!f.type) t.maxLength = f.max || MAX_TEXT;
       inputs[f.k] = t;
       form.append(el("label", {textContent: f.label + (f.req ? " *" : "")}), t);
+      if (f.suggest) {
+        // 누르면 칸에 채워집니다. 이 이름들은 앱에 전용 아이콘이 있고, 다른 이름은 상자 아이콘이 나옵니다.
+        form.append(el("div", {className: "row", style: "margin-top:6px"}, f.suggest.map(o => {
+          const b = el("button", {type: "button", textContent: o, style: "font-size:13px;padding:6px 10px"});
+          b.addEventListener("click", () => { t.value = o; t.dispatchEvent(new Event("input", {bubbles: true})); });
+          return b;
+        })), el("div", {className: "hint", textContent: "자주 쓰는 분류는 눌러서 채울 수 있습니다. 새로 적은 분류는 사진이 없을 때 상자 아이콘으로 보입니다."}));
+      }
       if (f.coupang) {
         const hint = "쿠팡 파트너스에서 만든 HTML 코드를 붙여 넣으면 사진과 상품명까지 채울 수 있습니다. 짧은 주소만 넣으면 사진은 따로 넣어야 합니다.";
         const note = el("div", {className: "hint", textContent: hint});
@@ -458,7 +462,7 @@ function openForm(kind, index) {
     if (kind === "pick") {
       // 앱 추천템 카드와 같은 구조: 안내 문구 아래 [분류 / 상품명 / 이유 … ↗]
       box.className = "pv flat";
-      const names = el("div", {className: "names"}, [el("div", {}, [el("span", {className: "chip", textContent: n.category})]), el("div", {className: "nm", textContent: n.title || "(상품명)"})]);
+      const names = el("div", {className: "names"}, [el("div", {}, [el("span", {className: "chip", textContent: n.category || "기타"})]), el("div", {className: "nm", textContent: n.title || "(상품명)"})]);
       if (n.oneLineReason) names.append(el("div", {className: "tag", textContent: n.oneLineReason}));
       box.append(el("div", {className: "hint", style: "margin:0 0 8px", textContent: "이 추천 링크는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."}),
         el("div", {className: "bcard"}, [el("div", {className: "top"}, [n.imageUrl && (IMAGE_PATH.test(n.imageUrl) || isCoupangImage(n.imageUrl)) ? el("img", {className: "logo", src: imageSrc(n.imageUrl), alt: ""}) : el("div", {className: "mono", style: "font-size:11px", textContent: "아이콘"}), names, el("div", {className: "side"}, [el("span", {textContent: "↗"})])])]));
